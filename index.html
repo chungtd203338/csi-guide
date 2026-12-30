@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kubernetes CSI — Thành phần &amp; Sơ đồ luồng động</title>
+  <style id="standalone-theme">
+    :root {
+      color-scheme: light;
+      --background: #f4f6fa;
+      --content: #ffffff;
+      --card: #ffffff;
+      --border: #d5dce6;
+      --foreground: #111827;
+      --muted-foreground: #526071;
+      --code-foreground: #1e3a5f;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #7c3aed;
+      --chart-3: #d97706;
+      --chart-4: #0d9488;
+    }
+    :root.dark {
+      color-scheme: dark;
+      --background: #0f172a;
+      --content: #111827;
+      --card: #162033;
+      --border: #2a3954;
+      --foreground: #e6edf7;
+      --muted-foreground: #96a7c2;
+      --code-foreground: #93c5fd;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --link: #60a5fa;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #60a5fa;
+      --chart-2: #a78bfa;
+      --chart-3: #fbbf24;
+      --chart-4: #2dd4bf;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px; line-height: 1.5;
+      background: var(--background); color: var(--foreground);
+    }
+    a { text-decoration: none; }
+    button, select, input { font-family: inherit; cursor: pointer; }
+    button { background: transparent; color: inherit; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    pre, h1, h2, h3, p, ul { margin: 0; }
+    ul { padding-left: 1.15rem; }
+    table { border-collapse: collapse; }
+    th, td { vertical-align: top; }
+    .hidden { display: none !important; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .shrink-0 { flex-shrink: 0; }
+    .min-w-0 { min-width: 0; }
+    .w-full { width: 100%; }
+    .w-4 { width: 1rem; }
+    .h-auto { height: auto; }
+    .h-0\.5 { height: 2px; }
+    .min-w-\[96px\] { min-width: 96px; }
+    .min-w-\[680px\] { min-width: 680px; }
+    .min-w-\[720px\] { min-width: 720px; }
+    .min-w-\[740px\] { min-width: 740px; }
+    .min-w-\[780px\] { min-width: 780px; }
+    .max-w-\[1440px\] { max-width: 1440px; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-0\.5 { margin-top: 2px; }
+    .mt-1 { margin-top: 4px; }
+    .mt-1\.5 { margin-top: 6px; }
+    .mb-1 { margin-bottom: 4px; }
+    .mb-1\.5 { margin-bottom: 6px; }
+    .mb-2 { margin-bottom: 8px; }
+    .ml-1 { margin-left: 4px; }
+    .ml-1\.5 { margin-left: 6px; }
+    .p-0 { padding: 0; }
+    .p-1 { padding: 4px; }
+    .p-2 { padding: 8px; }
+    .p-2\.5 { padding: 10px; }
+    .p-3 { padding: 12px; }
+    .p-3\.5 { padding: 14px; }
+    .p-4 { padding: 16px; }
+    .pl-3 { padding-left: 12px; }
+    .pl-4 { padding-left: 16px; }
+    .pr-3 { padding-right: 12px; }
+    .px-1\.5 { padding-left: 6px; padding-right: 6px; }
+    .px-2 { padding-left: 8px; padding-right: 8px; }
+    .px-2\.5 { padding-left: 10px; padding-right: 10px; }
+    .px-3 { padding-left: 12px; padding-right: 12px; }
+    .px-3\.5 { padding-left: 14px; padding-right: 14px; }
+    .px-4 { padding-left: 16px; padding-right: 16px; }
+    .py-0\.5 { padding-top: 2px; padding-bottom: 2px; }
+    .py-1 { padding-top: 4px; padding-bottom: 4px; }
+    .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+    .py-2 { padding-top: 8px; padding-bottom: 8px; }
+    .py-2\.5 { padding-top: 10px; padding-bottom: 10px; }
+    .py-4 { padding-top: 16px; padding-bottom: 16px; }
+    .pb-0\.5 { padding-bottom: 2px; }
+    .pb-1 { padding-bottom: 4px; }
+    .pb-2 { padding-bottom: 8px; }
+    .pb-2\.5 { padding-bottom: 10px; }
+    .pt-1 { padding-top: 4px; }
+    .pt-1\.5 { padding-top: 6px; }
+    .gap-1 { gap: 4px; }
+    .gap-1\.5 { gap: 6px; }
+    .gap-2 { gap: 8px; }
+    .gap-2\.5 { gap: 10px; }
+    .gap-3 { gap: 12px; }
+    .gap-4 { gap: 16px; }
+    .gap-x-4 { column-gap: 16px; }
+    .gap-y-1 { row-gap: 4px; }
+    .gap-y-1\.5 { row-gap: 6px; }
+    .space-y-1 > * + * { margin-top: 4px; }
+    .space-y-1\.5 > * + * { margin-top: 6px; }
+    .space-y-2 > * + * { margin-top: 8px; }
+    .space-y-2\.5 > * + * { margin-top: 10px; }
+    .space-y-3 > * + * { margin-top: 12px; }
+    .space-y-4 > * + * { margin-top: 16px; }
+    .divide-y > * + * { border-top: 1px solid var(--border); }
+    .border-collapse { border-collapse: collapse; }
+    .rounded { border-radius: 4px; }
+    .rounded-md { border-radius: 6px; }
+    .rounded-lg { border-radius: 8px; }
+    .rounded-xl { border-radius: 12px; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border: 1px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .list-disc { list-style-type: disc; }
+    .text-left { text-align: left; }
+    .text-right { text-align: right; }
+    .text-xs { font-size: 12px; line-height: 1.45; }
+    .text-sm { font-size: 13.5px; line-height: 1.5; }
+    .text-base { font-size: 15.5px; line-height: 1.4; }
+    .text-lg { font-size: 18px; line-height: 1.3; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.02em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .leading-snug { line-height: 1.35; }
+    .leading-relaxed { line-height: 1.55; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .whitespace-pre-wrap { white-space: pre-wrap; }
+    .break-words { overflow-wrap: break-word; }
+    .break-all { word-break: break-all; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .overflow-x-auto { overflow-x: auto; }
+    .select-none { user-select: none; }
+    .cursor-pointer { cursor: pointer; }
+    .opacity-65 { opacity: 0.65; }
+    .opacity-85 { opacity: 0.85; }
+    .bg-transparent { background-color: transparent; }
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .border-\[var\(--success\)\] { border-color: var(--success); }
+    .border-\[var\(--chart-1\)\] { border-color: var(--chart-1); }
+    .border-\[var\(--chart-2\)\] { border-color: var(--chart-2); }
+    .border-\[var\(--chart-3\)\] { border-color: var(--chart-3); }
+    .border-\[var\(--chart-4\)\] { border-color: var(--chart-4); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--code-foreground\)\] { color: var(--code-foreground); }
+    .text-\[var\(--link\)\] { color: var(--link); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .text-\[var\(--error\)\] { color: var(--error); }
+    .text-\[var\(--chart-1\)\] { color: var(--chart-1); }
+    .text-\[var\(--chart-2\)\] { color: var(--chart-2); }
+    .text-\[var\(--chart-3\)\] { color: var(--chart-3); }
+    .text-\[var\(--chart-4\)\] { color: var(--chart-4); }
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+    .transition-colors { transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+    .transition-opacity { transition: opacity 0.2s; }
+    .hover\:border-\[var\(--primary\)\]:hover { border-color: var(--primary); }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:opacity-100:hover { opacity: 1; }
+    .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+    .hover\:underline:hover { text-decoration: underline; }
+    .focus\:outline-none:focus { outline: none; }
+    .focus\:border-\[var\(--primary\)\]:focus { border-color: var(--primary); }
+    .antialiased { -webkit-font-smoothing: antialiased; }
+    @media (min-width: 640px) {
+      .sm\:px-5 { padding-left: 20px; padding-right: 20px; }
+      .sm\:p-3 { padding: 12px; }
+      .sm\:p-5 { padding: 20px; }
+      .sm\:text-sm { font-size: 13.5px; }
+      .sm\:text-lg { font-size: 18px; }
+      .sm\:text-xl { font-size: 20px; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .lg\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .xl\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .xl\:col-span-8 { grid-column: span 8 / span 8; }
+      .xl\:col-span-4 { grid-column: span 4 / span 4; }
+    }
+  </style>
+  <style>
+    @keyframes dashMove {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.95; transform: scale(1.015); }
+    }
+    @keyframes softBlink {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .edge-active-dash {
+      stroke-dasharray: 8 6;
+      animation: dashMove 0.75s linear infinite;
+    }
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.28s ease;
+    }
+    .node-box {
+      transition: stroke 0.25s ease, stroke-width 0.25s ease, fill-opacity 0.25s ease;
+    }
+    .node-pulse {
+      animation: pulseRing 1.3s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .edge-base {
+      fill: none;
+      transition: opacity 0.25s ease, stroke 0.25s ease;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 9999px;
+    }
+    .seq-row {
+      transition: background-color 0.2s ease, opacity 0.2s ease;
+    }
+    .badge-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-3">
+
+    <!-- Header -->
+    <header class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
+              Cẩm nang tương tác Kubernetes CSI
+            </h1>
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+              CSI GA v1.13+ · Spec v1.x
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
+            Tham khảo chính thức từ Kubernetes CSI GA Blog &amp; <code class="font-mono text-[var(--code-foreground)]">github.com/kubernetes-csi</code> — học từ các thành phần đến luồng hoạt động động.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          <button id="theme-toggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)] transition-colors" title="Chuyển giao diện Sáng / Tối">🌙 Tối</button>
+        <!-- View Switcher (only shown in Part 2) -->
+        <div id="flow-view-switcher" class="hidden flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs shrink-0">
+          <button id="view-arch-btn" type="button" class="px-3 py-1.5 rounded-md font-medium transition-colors">
+            Sơ đồ Kiến trúc
+          </button>
+          <button id="view-seq-btn" type="button" class="px-3 py-1.5 rounded-md font-medium transition-colors">
+            Sơ đồ Tuần tự
+          </button>
+        </div>
+      </div>
+      </div>
+
+      <!-- Primary 2-Part Navigation -->
+      <div class="flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-2.5" role="tablist" aria-label="Các phần nội dung">
+        <button id="part-tab-components" type="button" role="tab" aria-selected="true" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]">
+          Phần 1 · Các thành phần của CSI
+        </button>
+        <button id="part-tab-flows" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]">
+          Phần 2 · Các luồng hoạt động (Hình động)
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- PART 1: CSI COMPONENTS & CORE CONCEPTS                           -->
+    <!-- ================================================================ -->
+    <main id="part-components" class="space-y-4">
+
+      <!-- Quick Jump Bar inside Part 1 -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin text-xs">
+        <a href="#sec-why-csi" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">Tại sao cần CSI?</a>
+        <a href="#sec-deploy-arch" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">Mô hình triển khai</a>
+        <a href="#sec-api-objects" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">API Objects</a>
+        <a href="#sec-pv-pvc" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">Kiến thức PV &amp; PVC</a>
+        <a href="#sec-k8s-core" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">K8s Core Controllers</a>
+        <a href="#sec-sidecars" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">CSI Sidecars</a>
+        <a href="#sec-grpc-services" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">3 gRPC Services</a>
+        <a href="#sec-host-paths" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">Socket &amp; Host Paths</a>
+        <a href="#sec-stateful-prod" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">StatefulSet &amp; Bảo mật</a>
+        <a href="#sec-troubleshooting" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">Troubleshooting</a>
+      </div>
+
+      <!-- 1. Why CSI (GA Blog v1.13) -->
+      <section id="sec-why-csi" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">1. Tại sao cần CSI? (In-Tree → Out-of-Tree)</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+              Theo thông báo <strong>CSI for Kubernetes GA (15/01/2019)</strong>, chuẩn CSI giúp tách rời mã nguồn lưu trữ khỏi nhân Kubernetes để các hãng storage phát triển, sửa lỗi và cập nhật độc lập.
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs shrink-0 flex-wrap">
+            <span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Alpha v1.9</span>
+            <span class="text-[var(--muted-foreground)]">→</span>
+            <span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Beta v1.10</span>
+            <span class="text-[var(--muted-foreground)]">→</span>
+            <span class="px-2 py-0.5 rounded-md font-semibold border border-[var(--success)] text-[var(--success)] bg-[var(--background)]">GA v1.13</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--error)]">Cũ · In-Tree Volume Plugins</span>
+              <span class="text-xs text-[var(--muted-foreground)]">Trước CSI</span>
+            </div>
+            <ul class="text-xs sm:text-sm text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4">
+              <li>Code plugin của AWS, GCE, Ceph... nằm cứng ngay trong binary <code class="font-mono text-[var(--code-foreground)]">kube-controller-manager</code> &amp; <code class="font-mono text-[var(--code-foreground)]">kubelet</code>.</li>
+              <li>Muốn thêm tính năng hoặc vá lỗi storage phải chờ chu kỳ phát hành của Kubernetes.</li>
+              <li>Lỗi trong plugin bên thứ ba có thể làm mất ổn định hoặc gây rủi ro bảo mật cho lõi K8s.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-lg border border-[var(--success)] bg-[var(--background)] p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--success)]">Mới · Out-of-Tree (CSI)</span>
+              <span class="text-xs text-[var(--muted-foreground)]">Chuẩn hiện đại</span>
+            </div>
+            <ul class="text-xs sm:text-sm text-[var(--foreground)] space-y-1.5 list-disc pl-4">
+              <li>Driver đóng gói thành Pod/Container riêng, triển khai &amp; nâng cấp độc lập với phiên bản K8s.</li>
+              <li>Giao tiếp chuẩn hóa qua <strong>gRPC trên Unix Domain Socket</strong> giữa K8s sidecar / kubelet và driver.</li>
+              <li>Một driver CSI có thể chạy trên nhiều orchestrator (Kubernetes, Nomad, Mesos...) theo cùng đặc tả.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Recommended Deployment Model (Controller Pod vs Node DaemonSet) -->
+      <section id="sec-deploy-arch" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">2. Mô hình triển khai chuẩn trên Kubernetes</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
+            Theo hướng dẫn của <code class="font-mono text-[var(--code-foreground)]">kubernetes-csi</code>, một CSI driver luôn được tách thành <strong>2 phần triển khai</strong> độc lập:
+          </p>
+        </div>
+
+        <div class="overflow-x-auto scrollbar-thin">
+          <svg viewBox="0 0 1120 260" class="w-full min-w-[740px] h-auto block select-none" role="img" aria-label="Mô hình triển khai CSI Controller Pod và Node DaemonSet">
+            <!-- Left box: Controller Plugin -->
+            <rect x="12" y="14" width="530" height="232" rx="12" fill="var(--background)" stroke="var(--chart-1)" stroke-width="1.6" stroke-dasharray="6 4" />
+            <rect x="28" y="4" width="330" height="22" rx="6" fill="var(--card)" stroke="var(--chart-1)" />
+            <text x="40" y="19" font-size="12" font-weight="700" fill="var(--foreground)">CONTROLLER PLUGIN (Deployment / StatefulSet)</text>
+
+            <rect x="28" y="38" width="498" height="44" rx="8" fill="var(--card)" stroke="var(--border)" />
+            <text x="277" y="57" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--foreground)">Nhiều replica + Leader Election (chỉ 1 active xử lý API)</text>
+            <text x="277" y="74" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Chạy ở bất kỳ node nào · Kết nối kube-apiserver qua HTTPS</text>
+
+            <!-- Sidecars row -->
+            <rect x="28" y="96" width="118" height="44" rx="7" fill="var(--card)" stroke="var(--chart-1)" />
+            <text x="87" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">ext-provisioner</text>
+            <text x="87" y="131" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">PVC / Capacity</text>
+
+            <rect x="154" y="96" width="110" height="44" rx="7" fill="var(--card)" stroke="var(--chart-1)" />
+            <text x="209" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">ext-attacher</text>
+            <text x="209" y="131" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">VA Attach</text>
+
+            <rect x="272" y="96" width="110" height="44" rx="7" fill="var(--card)" stroke="var(--chart-1)" />
+            <text x="327" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">ext-resizer</text>
+            <text x="327" y="131" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Expand PVC</text>
+
+            <rect x="390" y="96" width="136" height="44" rx="7" fill="var(--card)" stroke="var(--chart-1)" />
+            <text x="458" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">ext-snapshotter</text>
+            <text x="458" y="131" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">+ health-monitor</text>
+
+            <!-- Socket bar -->
+            <line x1="87" y1="140" x2="87" y2="174" stroke="var(--chart-2)" stroke-width="2" />
+            <line x1="209" y1="140" x2="209" y2="174" stroke="var(--chart-2)" stroke-width="2" />
+            <line x1="327" y1="140" x2="327" y2="174" stroke="var(--chart-2)" stroke-width="2" />
+            <line x1="458" y1="140" x2="458" y2="174" stroke="var(--chart-2)" stroke-width="2" />
+            <rect x="132" y="148" width="290" height="20" rx="10" fill="var(--card)" stroke="var(--chart-2)" />
+            <text x="277" y="162" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">emptyDir · /csi/csi.sock (gRPC)</text>
+
+            <!-- Driver container -->
+            <rect x="28" y="174" width="388" height="54" rx="8" fill="var(--card)" stroke="var(--chart-2)" stroke-width="2" />
+            <text x="222" y="198" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">CSI Driver Container (Identity + Controller)</text>
+            <text x="222" y="216" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Gọi API Storage Backend · Không cần privileged</text>
+
+            <rect x="424" y="174" width="102" height="54" rx="8" fill="var(--card)" stroke="var(--warning)" />
+            <text x="475" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">livenessprobe</text>
+            <text x="475" y="216" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">/healthz</text>
+
+            <!-- Right box: Node Plugin -->
+            <rect x="578" y="14" width="530" height="232" rx="12" fill="var(--background)" stroke="var(--chart-4)" stroke-width="1.6" stroke-dasharray="6 4" />
+            <rect x="594" y="4" width="318" height="22" rx="6" fill="var(--card)" stroke="var(--chart-4)" />
+            <text x="606" y="19" font-size="12" font-weight="700" fill="var(--foreground)">NODE PLUGIN (DaemonSet trên MỌI Worker Node)</text>
+
+            <rect x="594" y="38" width="498" height="44" rx="8" fill="var(--card)" stroke="var(--border)" />
+            <text x="843" y="57" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--foreground)">kubelet (chạy ngoài Pod trên Host OS)</text>
+            <text x="843" y="74" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Gọi gRPC Node Service · Đọc plugins_registry · Cập nhật CSINode</text>
+
+            <!-- Node sidecars -->
+            <rect x="594" y="96" width="230" height="44" rx="7" fill="var(--card)" stroke="var(--chart-4)" />
+            <text x="709" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">node-driver-registrar</text>
+            <text x="709" y="131" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">plugins_registry/&lt;driver&gt;-reg.sock</text>
+
+            <rect x="838" y="96" width="254" height="44" rx="7" fill="var(--card)" stroke="var(--warning)" />
+            <text x="965" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">livenessprobe (Node)</text>
+            <text x="965" y="131" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Probe() → HTTP /healthz</text>
+
+            <!-- Socket bar -->
+            <line x1="709" y1="82" x2="709" y2="96" stroke="var(--chart-4)" stroke-width="2" />
+            <line x1="709" y1="140" x2="709" y2="174" stroke="var(--chart-2)" stroke-width="2" />
+            <line x1="965" y1="140" x2="965" y2="174" stroke="var(--chart-2)" stroke-width="2" />
+            <rect x="614" y="148" width="458" height="20" rx="10" fill="var(--card)" stroke="var(--chart-2)" />
+            <text x="843" y="162" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">hostPath Bidirectional · /var/lib/kubelet/plugins/&lt;driver&gt;/csi.sock</text>
+
+            <!-- Node driver container -->
+            <rect x="594" y="174" width="498" height="54" rx="8" fill="var(--card)" stroke="var(--chart-4)" stroke-width="2" />
+            <text x="843" y="198" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">CSI Driver Container (Identity + Node · privileged: true)</text>
+            <text x="843" y="216" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">mkfs · mount globalmount · bind-mount Pod · resize2fs / xfs_growfs</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 3. Kubernetes API Objects -->
+      <section id="sec-api-objects" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">3. Các đối tượng API của K8s &amp; CSI</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Toàn bộ cấu hình và trạng thái lưu trữ đều được khai báo qua các đối tượng dưới đây.</p>
+          </div>
+          <div id="api-filter-bar" class="flex items-center gap-1.5 flex-wrap text-xs"></div>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[720px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-semibold">Đối tượng (Kind)</th>
+                <th class="py-2 px-3 font-semibold">API Group</th>
+                <th class="py-2 px-3 font-semibold">Phạm vi</th>
+                <th class="py-2 px-3 font-semibold">Ai tạo / cập nhật?</th>
+                <th class="py-2 pl-3 font-semibold">Vai trò chính</th>
+              </tr>
+            </thead>
+            <tbody id="api-objects-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. PV & PVC Deep Dive -->
+      <section id="sec-pv-pvc" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">4. Kiến thức cốt lõi PV, PVC &amp; Abstraction Stack</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Tầng trừu tượng tách biệt mối quan tâm giữa Developer (yêu cầu storage) và Cluster Admin (cấp phát hạ tầng).</p>
+          </div>
+          <div id="pvpvc-tabs" class="flex items-center gap-1.5 flex-wrap text-xs"></div>
+        </div>
+        <!-- Abstraction Stack Visual -->
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] border border-[var(--chart-4)] text-[var(--foreground)]">Pod / Container</span>
+          <span class="text-[var(--muted-foreground)] font-mono">mount →</span>
+          <span class="px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] border border-[var(--chart-1)] text-[var(--foreground)]">PVC (Developer)</span>
+          <span class="text-[var(--muted-foreground)] font-mono">bind ↔</span>
+          <span class="px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] border border-[var(--chart-2)] text-[var(--foreground)]">PV (Cluster Resource)</span>
+          <span class="text-[var(--muted-foreground)] font-mono">governed by →</span>
+          <span class="px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] border border-[var(--chart-3)] text-[var(--foreground)]">StorageClass → CSI Driver</span>
+          <span class="text-[var(--muted-foreground)] font-mono">→</span>
+          <span class="px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">Storage Backend</span>
+        </div>
+        <div id="pvpvc-content"></div>
+      </section>
+
+      <!-- 5. K8s Core Controllers -->
+      <section id="sec-k8s-core" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">5. Các thành phần lõi của Kubernetes tham gia CSI</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Những thành phần built-in (và snapshot-controller cài riêng) phối hợp với các CSI sidecar.</p>
+        </div>
+        <div id="k8s-core-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- 6. CSI Sidecar Containers (github.com/kubernetes-csi) -->
+      <section id="sec-sidecars" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">6. Toàn bộ CSI Sidecar Containers (<code class="font-mono text-[var(--code-foreground)]">kubernetes-csi</code>)</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Các container tiêu chuẩn do cộng đồng duy trì, làm cầu nối giữa Kubernetes API và gRPC của CSI Driver.</p>
+          </div>
+          <div id="sidecar-filter-bar" class="flex items-center gap-1.5 flex-wrap text-xs"></div>
+        </div>
+        <div id="sidecars-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- 7. 3 CSI gRPC Services -->
+      <section id="sec-grpc-services" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">7. 3 gRPC Services của chuẩn CSI Spec</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Mọi driver CSI phải cài đặt các dịch vụ gRPC này theo đặc tả <code class="font-mono text-[var(--code-foreground)]">container-storage-interface/spec</code>:</p>
+        </div>
+        <div id="grpc-services-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- 8. Socket & Host Paths Reference -->
+      <section id="sec-host-paths" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">8. Đường dẫn Socket &amp; thư mục quan trọng trên Worker Node</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Bảng tra cứu cực hữu ích khi debug lỗi mount, permission hoặc đăng ký CSI driver.</p>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[680px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-semibold">Đường dẫn (Path)</th>
+                <th class="py-2 px-3 font-semibold">Vị trí / Volume</th>
+                <th class="py-2 pl-3 font-semibold">Mục đích sử dụng</th>
+              </tr>
+            </thead>
+            <tbody id="host-paths-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. StatefulSets, Security & Production Quotas -->
+      <section id="sec-stateful-prod" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">9. StatefulSets, Bảo mật &amp; Quota trên Production</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Tổng hợp thực tiễn vận hành lưu trữ bền vững từ bài <em>Kubernetes Storage: A Deep Dive</em>.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- StatefulSets -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-sm font-bold text-[var(--foreground)]">StatefulSet &amp; volumeClaimTemplates</span>
+              <span class="px-2 py-0.5 rounded-full border border-[var(--chart-2)] text-[var(--chart-2)]">Sticky Storage</span>
+            </div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">
+              Khác với Deployment dùng chung 1 PVC, StatefulSet tự động sinh <strong>1 PVC riêng cho mỗi replica</strong> (<code class="font-mono text-[var(--code-foreground)]">data-db-0</code>, <code class="font-mono text-[var(--code-foreground)]">data-db-1</code>). Khi Pod <code class="font-mono text-[var(--code-foreground)]">db-0</code> chết và tạo lại ở node khác, nó luôn gắn lại đúng ổ đĩa cũ.
+            </p>
+            <pre class="font-mono bg-[var(--card)] border border-[var(--border)] text-[var(--code-foreground)] rounded-md p-2.5 overflow-x-auto leading-relaxed">persistentVolumeClaimRetentionPolicy:
+  whenDeleted: Delete  # hoặc Retain (mặc định, an toàn dữ liệu)
+  whenScaled: Retain   # tránh mất data khi tạm scale xuống</pre>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">
+              Kiểm soát vòng đời PVC mồ côi (orphaned PVCs) tự động khi xóa hoặc thu nhỏ StatefulSet, tránh tích tụ ổ đĩa cloud lãng phí chi phí.
+            </p>
+          </div>
+
+          <!-- Security & ResourceQuota -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-sm font-bold text-[var(--foreground)]">SecurityContext (fsGroup) &amp; ResourceQuota</span>
+              <span class="px-2 py-0.5 rounded-full border border-[var(--chart-3)] text-[var(--chart-3)]">Production</span>
+            </div>
+            <ul class="text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li><strong class="text-[var(--foreground)]">fsGroup &amp; fsGroupChangePolicy:</strong> K8s tự đổi group sở hữu file trong volume cho container non-root. Với volume lớn (nhiều file), đặt <code class="font-mono text-[var(--code-foreground)]">fsGroupChangePolicy: OnRootMismatch</code> để tránh Pod khởi động chậm do <code class="font-mono text-[var(--code-foreground)]">chown</code> đệ quy.</li>
+              <li><strong class="text-[var(--foreground)]">Reclaim Policy &amp; Encryption:</strong> Database production nên dùng <code class="font-mono text-[var(--code-foreground)]">reclaimPolicy: Retain</code> và bật mã hóa disk (<code class="font-mono text-[var(--code-foreground)]">encrypted: "true"</code> + KMS key trong StorageClass).</li>
+              <li><strong class="text-[var(--foreground)]">Storage ResourceQuota:</strong> Giới hạn tổng dung lượng và số lượng PVC theo namespace (hoặc theo từng StorageClass).</li>
+            </ul>
+            <pre class="font-mono bg-[var(--card)] border border-[var(--border)] text-[var(--code-foreground)] rounded-md p-2.5 overflow-x-auto leading-relaxed">hard:
+  requests.storage: 500Gi
+  persistentvolumeclaims: "20"
+  fast-nvme.storageclass.storage.k8s.io/requests.storage: 100Gi</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. Troubleshooting Cheat Sheet -->
+      <section id="sec-troubleshooting" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">10. Cẩm nang Troubleshooting các lỗi CSI / PVC thường gặp</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Quy trình chuẩn đoán nhanh dựa trên điểm nghẽn thực tế trong vòng đời CSI.</p>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[740px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-semibold">Triệu chứng / Lỗi</th>
+                <th class="py-2 px-3 font-semibold">Giai đoạn nghẽn</th>
+                <th class="py-2 px-3 font-semibold">Nguyên nhân phổ biến</th>
+                <th class="py-2 pl-3 font-semibold">Lệnh kiểm tra nhanh</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)] text-xs">
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold text-[var(--warning)] whitespace-nowrap">PVC kẹt Pending</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">Provision / Bind</td>
+                <td class="py-2.5 px-3 text-[var(--muted-foreground)]">Sai <code class="font-mono">storageClassName</code>, hết <code class="font-mono">ResourceQuota</code>, chưa có Pod khi dùng <code class="font-mono">WaitForFirstConsumer</code>, hoặc provisioner thiếu quyền/API lỗi.</td>
+                <td class="py-2.5 pl-3 font-mono text-[var(--code-foreground)]">kubectl describe pvc &lt;name&gt;</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold text-[var(--error)] whitespace-nowrap">Multi-Attach error (RWO)</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">ControllerPublish</td>
+                <td class="py-2.5 px-3 text-[var(--muted-foreground)]">Volume <code class="font-mono">ReadWriteOnce</code> vẫn đang gắn trên node cũ (vd Deployment RollingUpdate tạo Pod mới ở node khác trước khi Pod cũ dừng).</td>
+                <td class="py-2.5 pl-3 font-mono text-[var(--code-foreground)]">kubectl get volumeattachment -o wide</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold text-[var(--error)] whitespace-nowrap">FailedMount / Permission Denied</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">NodeStage / Publish</td>
+                <td class="py-2.5 px-3 text-[var(--muted-foreground)]">Thiếu <code class="font-mono">MountPropagation: Bidirectional</code> trên DaemonSet, lỗi <code class="font-mono">csi.sock</code>, hoặc container non-root thiếu <code class="font-mono">fsGroup</code>.</td>
+                <td class="py-2.5 pl-3 font-mono text-[var(--code-foreground)]">kubectl describe pod &lt;pod&gt; &amp;&amp; kubectl logs ds/&lt;csi-node&gt;</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold text-[var(--warning)] whitespace-nowrap">FileSystemResizePending kẹt</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">NodeExpandVolume</td>
+                <td class="py-2.5 px-3 text-[var(--muted-foreground)]">Backend đã mở rộng xong nhưng chưa có Pod nào mount PVC để kubelet gọi <code class="font-mono">resize2fs</code> / <code class="font-mono">xfs_growfs</code> (hoặc driver chỉ hỗ trợ offline resize).</td>
+                <td class="py-2.5 pl-3 font-mono text-[var(--code-foreground)]">kubectl get pvc &lt;name&gt; -o yaml</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-3 font-semibold text-[var(--warning)] whitespace-nowrap">PVC kẹt Terminating</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">Cleanup / Finalizer</td>
+                <td class="py-2.5 px-3 text-[var(--muted-foreground)]">Finalizer <code class="font-mono">kubernetes.io/pvc-protection</code> đang bảo vệ vì vẫn còn 1 Pod tham chiếu PVC đó. Xóa Pod trước khi xóa PVC.</td>
+                <td class="py-2.5 pl-3 font-mono text-[var(--code-foreground)]">kubectl describe pvc &lt;name&gt; | grep "Used By"</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- References + CTA to Part 2 -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Nguồn tham khảo chính thức</div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <a href="https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">Kubernetes Blog: CSI GA (v1.13)</a>
+            <a href="https://github.com/kubernetes-csi" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">GitHub: kubernetes-csi</a>
+            <a href="https://kubernetes-csi.github.io/docs/" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">Kubernetes CSI Docs</a>
+            <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">Docs: Persistent Volumes &amp; PVCs</a>
+            <a href="https://medium.com/@h.stoychev87/kubernetes-storage-a-deep-dive-97c6600cb3e3" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline">Medium: Kubernetes Storage: A Deep Dive</a>
+          </div>
+        </div>
+        <button id="cta-to-flows" type="button" class="px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity shrink-0">
+          Sang Phần 2: Xem luồng hoạt động động →
+        </button>
+      </section>
+    </main>
+
+    <!-- ================================================================ -->
+    <!-- PART 2: ANIMATED CSI FLOWS                                       -->
+    <!-- ================================================================ -->
+    <div id="part-flows" class="hidden space-y-3">
+
+    <!-- Flow Selector Strip -->
+    <nav aria-label="Chọn luồng CSI" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin" id="flow-tabs"></nav>
+
+    <!-- Playback Toolbar + Step Progress -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btn-prev" type="button" title="Bước trước (←)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium transition-colors">
+            ← Trước
+          </button>
+          <button id="btn-play" type="button" title="Phát / Tạm dừng (Space)" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold transition-opacity hover:opacity-90 min-w-[96px]">
+            ⏸ Tạm dừng
+          </button>
+          <button id="btn-next" type="button" title="Bước tiếp (→)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium transition-colors">
+            Tiếp →
+          </button>
+          <button id="btn-replay" type="button" title="Chạy lại từ đầu (R)" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium transition-colors">
+            ↻ Chạy lại
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap text-xs">
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            Tốc độ
+            <select id="speed-select" class="bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] rounded-md px-2 py-1 text-xs focus:outline-none focus:border-[var(--primary)]">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer select-none">
+            <input id="loop-toggle" type="checkbox" class="accent-[var(--primary)]" />
+            Lặp lại
+          </label>
+          <span id="step-counter" class="font-mono tabular-nums font-semibold text-[var(--foreground)] px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)]">
+            Bước 1 / 1
+          </span>
+        </div>
+      </div>
+
+      <!-- Clickable Step Pills -->
+      <div id="step-progress" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin"></div>
+    </section>
+
+    <!-- Main Workspace: Diagram + Live Inspector -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+
+      <!-- Left: Diagram Panel -->
+      <div class="xl:col-span-8 space-y-3 min-w-0">
+        <!-- Legend Bar -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="flex items-center gap-1.5">
+              <span class="w-4 h-0.5 inline-block rounded" style="background: var(--chart-1);"></span>
+              <span class="text-[var(--muted-foreground)]">K8s API (REST/Watch)</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-4 h-0.5 inline-block rounded" style="background: var(--chart-2);"></span>
+              <span class="text-[var(--muted-foreground)]">CSI gRPC (Unix Socket)</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-4 h-0.5 inline-block rounded" style="background: var(--chart-3);"></span>
+              <span class="text-[var(--muted-foreground)]">Storage API / Block I/O</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-4 h-0.5 inline-block rounded" style="background: var(--chart-4);"></span>
+              <span class="text-[var(--muted-foreground)]">Linux Host / Mount Syscall</span>
+            </span>
+          </div>
+          <span id="flow-summary-badge" class="text-[var(--muted-foreground)] font-medium"></span>
+        </div>
+
+        <!-- Architecture Diagram Card -->
+        <div id="arch-panel" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 sm:p-3 overflow-x-auto scrollbar-thin">
+          <svg id="csi-svg" viewBox="0 0 1200 660" class="w-full min-w-[780px] h-auto block select-none" role="img" aria-label="Sơ đồ kiến trúc động Kubernetes CSI">
+            <defs>
+              <marker id="arrow-k8s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-1)" />
+              </marker>
+              <marker id="arrow-grpc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-2)" />
+              </marker>
+              <marker id="arrow-storage" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-3)" />
+              </marker>
+              <marker id="arrow-os" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-4)" />
+              </marker>
+              <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--border)" />
+              </marker>
+              <filter id="packet-glow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Zone Backgrounds -->
+            <!-- Zone 1: Control Plane -->
+            <rect x="16" y="20" width="1168" height="142" rx="12" fill="var(--background)" fill-opacity="0.55" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 4" />
+            <g transform="translate(32, 10)">
+              <rect x="0" y="0" width="290" height="22" rx="6" fill="var(--card)" stroke="var(--border)" />
+              <text x="12" y="15" font-size="12" font-weight="600" fill="var(--muted-foreground)">ZONE 1 · USER &amp; K8S CONTROL PLANE</text>
+            </g>
+
+            <!-- kube-controller-manager sub-group -->
+            <rect x="714" y="54" width="444" height="96" rx="10" fill="var(--card)" fill-opacity="0.45" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="4 3" />
+            <text x="936" y="146" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">kube-controller-manager</text>
+
+            <!-- Zone 2: CSI Controller Pod -->
+            <rect x="16" y="204" width="548" height="296" rx="12" fill="var(--background)" fill-opacity="0.55" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 4" />
+            <g transform="translate(32, 194)">
+              <rect x="0" y="0" width="338" height="22" rx="6" fill="var(--card)" stroke="var(--border)" />
+              <text x="12" y="15" font-size="12" font-weight="600" fill="var(--muted-foreground)">ZONE 2 · CSI CONTROLLER POD (Deployment)</text>
+            </g>
+            <!-- Internal gRPC label -->
+            <rect x="148" y="344" width="284" height="22" rx="11" fill="var(--card)" stroke="var(--border)" />
+            <text x="290" y="359" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Unix Socket · gRPC (/csi/csi.sock)</text>
+
+            <!-- Zone 3: Worker Node -->
+            <rect x="594" y="204" width="590" height="296" rx="12" fill="var(--background)" fill-opacity="0.55" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 4" />
+            <g transform="translate(610, 194)">
+              <rect x="0" y="0" width="318" height="22" rx="6" fill="var(--card)" stroke="var(--border)" />
+              <text x="12" y="15" font-size="12" font-weight="600" fill="var(--muted-foreground)">ZONE 3 · WORKER NODE (DaemonSet / Host)</text>
+            </g>
+            <!-- Node gRPC label -->
+            <rect x="646" y="344" width="268" height="22" rx="11" fill="var(--card)" stroke="var(--border)" />
+            <text x="780" y="359" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">csi.sock &amp; reg.sock (Node gRPC)</text>
+
+            <!-- Zone 4: Storage Backend -->
+            <rect x="16" y="544" width="1168" height="100" rx="12" fill="var(--background)" fill-opacity="0.55" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 4" />
+            <g transform="translate(32, 534)">
+              <rect x="0" y="0" width="332" height="22" rx="6" fill="var(--card)" stroke="var(--border)" />
+              <text x="12" y="15" font-size="12" font-weight="600" fill="var(--muted-foreground)">ZONE 4 · STORAGE BACKEND / CLOUD API</text>
+            </g>
+
+            <!-- Highway labels -->
+            <text x="950" y="186" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Kubernetes REST API · Watch / Informer / Patch</text>
+            <text x="290" y="527" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Control Path (API / Metadata)</text>
+            <text x="1035" y="527" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Data Path (Block / I/O)</text>
+
+            <!-- Base Edges Layer -->
+            <g id="edges-base-layer"></g>
+
+            <!-- Nodes Layer -->
+            <g id="nodes-layer"></g>
+
+            <!-- Active Animated Edge & Packet Layer -->
+            <g id="edge-active-layer"></g>
+
+            <!-- Edge Pill Label Layer (on top of everything) -->
+            <g id="edge-label-layer" pointer-events="none"></g>
+          </svg>
+        </div>
+
+        <!-- Sequence Diagram Card (alternate view) -->
+        <div id="seq-panel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 overflow-x-auto scrollbar-thin">
+          <div id="seq-content" class="min-w-[680px]"></div>
+        </div>
+
+        <!-- Live K8s Object State Strip -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Trạng thái tài nguyên tại bước hiện tại
+            </h2>
+            <span class="text-xs text-[var(--muted-foreground)]" id="state-step-hint"></span>
+          </div>
+          <div id="object-states" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Right: Step Detail + Component Inspector -->
+      <aside class="xl:col-span-4 space-y-3 min-w-0">
+
+        <!-- Active Step Detail Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap mb-1">
+                <span id="detail-step-num" class="px-2 py-0.5 rounded-full text-xs font-bold tabular-nums bg-[var(--primary)] text-[var(--primary-foreground)]">
+                  Bước 1
+                </span>
+                <span id="detail-proto-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--foreground)]">
+                  K8s REST
+                </span>
+              </div>
+              <h2 id="detail-title" class="text-base font-bold text-[var(--foreground)] leading-snug"></h2>
+            </div>
+          </div>
+
+          <!-- Source -> Target Route -->
+          <div class="flex items-center gap-1.5 flex-wrap text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
+            <span id="detail-from" class="font-semibold text-[var(--foreground)]"></span>
+            <span id="detail-arrow" class="text-[var(--muted-foreground)] font-mono">──►</span>
+            <span id="detail-to" class="font-semibold text-[var(--foreground)]"></span>
+          </div>
+
+          <!-- Method -->
+          <div class="text-xs">
+            <span class="text-[var(--muted-foreground)]">Hàm / Thao tác:</span>
+            <code id="detail-method" class="ml-1.5 font-mono font-semibold text-[var(--code-foreground)] bg-[var(--background)] border border-[var(--border)] px-1.5 py-0.5 rounded"></code>
+          </div>
+
+          <!-- Explanation -->
+          <p id="detail-desc" class="text-sm text-[var(--foreground)] leading-relaxed"></p>
+
+          <!-- Payload / Snippet -->
+          <div class="space-y-1">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Minh họa request / object / lệnh</div>
+            <pre id="detail-payload" class="text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--code-foreground)] rounded-lg p-2.5 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"></pre>
+          </div>
+
+          <!-- Tip / Gotcha -->
+          <div id="detail-tip-box" class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 text-xs leading-relaxed">
+            <span class="font-semibold text-[var(--warning)]">Lưu ý / Debug:</span>
+            <span id="detail-tip" class="text-[var(--muted-foreground)] ml-1"></span>
+          </div>
+        </section>
+
+        <!-- Component Inspector Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Thông tin Service / Khối
+            </h3>
+            <span id="comp-zone" class="text-xs text-[var(--muted-foreground)]"></span>
+          </div>
+
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="comp-name" class="text-sm font-bold text-[var(--foreground)]"></span>
+              <span id="comp-kind" class="px-2 py-0.5 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]"></span>
+            </div>
+            <p id="comp-desc" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1.5 leading-relaxed"></p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-1.5 text-xs pt-1 border-t border-[var(--border)]">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-[var(--muted-foreground)] shrink-0">Giao tiếp:</span>
+              <code id="comp-endpoint" class="font-mono text-right text-[var(--code-foreground)] break-all"></code>
+            </div>
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-[var(--muted-foreground)] shrink-0">Vai trò CSI:</span>
+              <span id="comp-csi-role" class="text-right font-medium text-[var(--foreground)]"></span>
+            </div>
+          </div>
+
+          <div class="pt-1 border-t border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)] mb-1.5">Lệnh kiểm tra nhanh:</div>
+            <code id="comp-cmd" class="block text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1.5 text-[var(--code-foreground)] overflow-x-auto"></code>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+    </div> <!-- /#part-flows -->
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PROTOCOL STYLES (semantic CSS vars for light/dark themes)
+    // =========================================================================
+    const PROTO = {
+      k8s: {
+        label: 'K8s API (REST/Watch)',
+        short: 'K8s API',
+        color: 'var(--chart-1)',
+        marker: 'url(#arrow-k8s)',
+        badgeBg: 'color-mix(in srgb, var(--chart-1) 14%, var(--background))',
+        badgeBorder: 'var(--chart-1)'
+      },
+      grpc: {
+        label: 'CSI gRPC (Unix Socket)',
+        short: 'gRPC',
+        color: 'var(--chart-2)',
+        marker: 'url(#arrow-grpc)',
+        badgeBg: 'color-mix(in srgb, var(--chart-2) 14%, var(--background))',
+        badgeBorder: 'var(--chart-2)'
+      },
+      storage: {
+        label: 'Storage API / Block I/O',
+        short: 'Storage',
+        color: 'var(--chart-3)',
+        marker: 'url(#arrow-storage)',
+        badgeBg: 'color-mix(in srgb, var(--chart-3) 14%, var(--background))',
+        badgeBorder: 'var(--chart-3)'
+      },
+      os: {
+        label: 'Linux Host / Mount Syscall',
+        short: 'Host OS',
+        color: 'var(--chart-4)',
+        marker: 'url(#arrow-os)',
+        badgeBg: 'color-mix(in srgb, var(--chart-4) 14%, var(--background))',
+        badgeBorder: 'var(--chart-4)'
+      }
+    };
+
+    // =========================================================================
+    // 2. ARCHITECTURE NODES (coordinates carefully spaced so labels >= 12px fit)
+    // =========================================================================
+    const NODES = [
+      // Zone 1: Control Plane
+      {
+        id: 'user', x: 34, y: 64, w: 146, h: 72,
+        title: 'User / kubectl', sub: 'Apply YAML / CLI',
+        zone: 'User & Client', kind: 'CLI / CI-CD',
+        csiRole: 'Gửi manifest PVC, Pod, Snapshot',
+        endpoint: 'HTTPS -> kube-apiserver:6443',
+        cmd: 'kubectl get pvc,pv,volumeattachment',
+        desc: 'Người dùng hoặc công cụ GitOps tạo/cập nhật/xóa các tài nguyên Kubernetes như PersistentVolumeClaim (PVC), Pod, VolumeSnapshot.'
+      },
+      {
+        id: 'apiserver', x: 240, y: 58, w: 200, h: 84,
+        title: 'kube-apiserver', sub: 'etcd · PVC · PV · VA · CSINode',
+        zone: 'Zone 1 · Control Plane', kind: 'K8s Core',
+        csiRole: 'Nguồn chân lý trung tâm (Single Source of Truth)',
+        endpoint: 'REST / Watch (HTTPS :6443)',
+        cmd: 'kubectl get csidrivers,csinodes',
+        desc: 'Lưu trữ trạng thái tất cả object Kubernetes trong etcd: StorageClass, PVC, PV, VolumeAttachment, CSIDriver, CSINode, Pod, VolumeSnapshot. Mọi controller và sidecar đều watch/patch qua đây.'
+      },
+      {
+        id: 'scheduler', x: 504, y: 64, w: 176, h: 72,
+        title: 'kube-scheduler', sub: 'Chọn Node & Topology',
+        zone: 'Zone 1 · Control Plane', kind: 'K8s Core',
+        csiRole: 'Bind Pod.spec.nodeName theo PV/CSI Topology',
+        endpoint: 'Watch/Bind via kube-apiserver',
+        cmd: 'kubectl describe pod <app-pod>',
+        desc: 'Tìm worker node phù hợp cho Pod dựa trên CPU/RAM, node affinity của PV, zone/rack topology. Với WaitForFirstConsumer, scheduler còn quyết định nơi provision volume.'
+      },
+      {
+        id: 'pv-ctrl', x: 726, y: 64, w: 204, h: 72,
+        title: 'PV & Snapshot Ctrl', sub: 'Bind PVC↔PV · SnapContent',
+        zone: 'Zone 1 · kube-controller-manager', kind: 'K8s Controller',
+        csiRole: 'Bind PVC↔PV, annotation provisioner, điều phối Snapshot',
+        endpoint: 'Watch/Update via kube-apiserver',
+        cmd: 'kubectl describe pvc <my-pvc>',
+        desc: 'Gồm persistentvolume-controller (gắn annotation kích hoạt dynamic provisioning, bind PVC↔PV, xử lý Reclaim Policy) và snapshot-controller (tạo VolumeSnapshotContent khi có VolumeSnapshot).'
+      },
+      {
+        id: 'ad-ctrl', x: 954, y: 64, w: 192, h: 72,
+        title: 'Attach/Detach Ctrl', sub: 'Tạo/Xóa VolumeAttachment',
+        zone: 'Zone 1 · kube-controller-manager', kind: 'K8s Controller',
+        csiRole: 'Quản lý vòng đời đối tượng VolumeAttachment',
+        endpoint: 'Watch/Update via kube-apiserver',
+        cmd: 'kubectl get volumeattachment -o wide',
+        desc: 'Theo dõi Pod đã được gán vào Node cùng PVC/PV tương ứng. Nếu CSIDriver.attachRequired = true, nó tạo VolumeAttachment (và xóa khi Pod dừng) để external-attacher thực thi.'
+      },
+
+      // Zone 2: CSI Controller Pod
+      {
+        id: 'ext-prov', x: 32, y: 244, w: 120, h: 72,
+        title: 'ext-provisioner', sub: 'Sidecar · PVC',
+        zone: 'Zone 2 · CSI Controller Pod', kind: 'CSI Sidecar',
+        csiRole: 'Controller: CreateVolume / DeleteVolume',
+        endpoint: 'unix:///csi/csi.sock',
+        cmd: 'kubectl logs deploy/<csi-ctrl> -c csi-provisioner',
+        desc: 'Sidecar theo dõi PVC cần tạo động (hoặc clone / restore từ snapshot) và PV bị xóa (reclaimPolicy: Delete). Gọi gRPC CreateVolume/DeleteVolume tới CSI Driver, tạo/xóa PV và quản lý CSIStorageCapacity.'
+      },
+      {
+        id: 'ext-att', x: 164, y: 244, w: 120, h: 72,
+        title: 'ext-attacher', sub: 'Sidecar · VA',
+        zone: 'Zone 2 · CSI Controller Pod', kind: 'CSI Sidecar',
+        csiRole: 'Controller: Publish / Unpublish Volume',
+        endpoint: 'unix:///csi/csi.sock',
+        cmd: 'kubectl logs deploy/<csi-ctrl> -c csi-attacher',
+        desc: 'Sidecar theo dõi object VolumeAttachment. Gọi ControllerPublishVolume để gắn ổ đĩa vào Node, sau đó cập nhật VolumeAttachment.status.attached = true (và ngược lại khi xóa).'
+      },
+      {
+        id: 'ext-res', x: 296, y: 244, w: 120, h: 72,
+        title: 'ext-resizer', sub: 'Sidecar · Resize',
+        zone: 'Zone 2 · CSI Controller Pod', kind: 'CSI Sidecar',
+        csiRole: 'Controller: ControllerExpandVolume',
+        endpoint: 'unix:///csi/csi.sock',
+        cmd: 'kubectl logs deploy/<csi-ctrl> -c csi-resizer',
+        desc: 'Sidecar phát hiện khi dung lượng yêu cầu trên PVC lớn hơn PV. Gọi ControllerExpandVolume để backend mở rộng ổ đĩa, cập nhật PV.spec.capacity và báo kubelet resize filesystem nếu cần.'
+      },
+      {
+        id: 'ext-snap', x: 428, y: 244, w: 120, h: 72,
+        title: 'ext-snapshotter', sub: 'Sidecar · Snap',
+        zone: 'Zone 2 · CSI Controller Pod', kind: 'CSI Sidecar',
+        csiRole: 'Controller: Create / Delete Snapshot',
+        endpoint: 'unix:///csi/csi.sock',
+        cmd: 'kubectl logs deploy/<csi-ctrl> -c csi-snapshotter',
+        desc: 'Sidecar theo dõi VolumeSnapshotContent do snapshot-controller tạo ra. Gọi gRPC CreateSnapshot / DeleteSnapshot tới CSI Driver và cập nhật trạng thái readyToUse.'
+      },
+      {
+        id: 'csi-ctrl', x: 56, y: 396, w: 468, h: 84,
+        title: 'CSI Driver (Controller & Identity Service)',
+        sub: 'CreateVolume · ControllerPublish · Expand · CreateSnapshot · Delete',
+        zone: 'Zone 2 · CSI Controller Pod', kind: 'Vendor Driver',
+        csiRole: 'Thực thi chuẩn CSI Controller & Identity gRPC',
+        endpoint: 'Server: unix:///csi/csi.sock',
+        cmd: 'kubectl logs deploy/<csi-ctrl> -c <driver>',
+        desc: 'Container chính của nhà cung cấp storage (AWS EBS, Ceph-CSI, Longhorn, vSphere...). Nhận lệnh gRPC chuẩn CSI từ các sidecar qua emptyDir (/csi/csi.sock) và có thể đi kèm sidecar livenessprobe để kubelet tự kiểm tra /healthz.'
+      },
+
+      // Zone 3: Worker Node
+      {
+        id: 'kubelet', x: 612, y: 244, w: 174, h: 72,
+        title: 'kubelet', sub: 'Volume Manager',
+        zone: 'Zone 3 · Worker Node', kind: 'K8s Node Agent',
+        csiRole: 'Điều phối Stage / Publish / Expand / Unmount',
+        endpoint: 'csi.sock & plugins_registry/*.sock',
+        cmd: 'journalctl -u kubelet -f | grep csi',
+        desc: 'Agent chạy trên mỗi worker node. Volume Manager kiểm tra Pod cần volume nào, chờ VolumeAttachment attached, rồi gọi NodeStageVolume, NodePublishVolume, NodeExpandVolume hoặc Unpublish/Unstage.'
+      },
+      {
+        id: 'registrar', x: 804, y: 244, w: 182, h: 72,
+        title: 'node-driver-registrar', sub: 'Sidecar · Đăng ký CSI',
+        zone: 'Zone 3 · Worker Node', kind: 'CSI Sidecar',
+        csiRole: 'Đăng ký CSI Node Driver với kubelet',
+        endpoint: '/var/lib/kubelet/plugins_registry/',
+        cmd: 'kubectl logs ds/<csi-node> -c node-driver-registrar',
+        desc: 'Sidecar chạy trên mỗi node cùng CSI Node Driver. Khi khởi động, nó gọi NodeGetInfo trên driver rồi đăng ký driver name + đường dẫn socket với kubelet plugin watcher.'
+      },
+      {
+        id: 'pod', x: 1004, y: 244, w: 162, h: 72,
+        title: 'Pod / Container', sub: 'mountPath: /data',
+        zone: 'Zone 3 · Worker Node', kind: 'Workload',
+        csiRole: 'Ứng dụng sử dụng volume đã mount',
+        endpoint: 'Linux Mount Namespace (/data)',
+        cmd: 'kubectl exec -it <pod> -- df -h /data',
+        desc: 'Container ứng dụng nhìn thấy volume giống như một thư mục hoặc thiết bị block cục bộ bên trong container (ví dụ /data) nhờ bind-mount từ kubelet.'
+      },
+      {
+        id: 'csi-node', x: 612, y: 396, w: 274, h: 84,
+        title: 'CSI Driver (Node Service)',
+        sub: 'NodeStage · NodePublish · NodeExpand',
+        zone: 'Zone 3 · Worker Node', kind: 'Vendor Driver',
+        csiRole: 'Thực thi chuẩn CSI Node & Identity gRPC',
+        endpoint: 'Server: unix:///csi/csi.sock',
+        cmd: 'kubectl logs ds/<csi-node> -c <driver>',
+        desc: 'Chạy dạng DaemonSet (privileged) trên từng node. Trực tiếp thao tác ổ đĩa cục bộ: format filesystem (mkfs.ext4/xfs), mount vào global staging path, bind-mount vào Pod, và chạy resize2fs/xfs_growfs.'
+      },
+      {
+        id: 'host-fs', x: 904, y: 396, w: 262, h: 84,
+        title: 'Linux Kernel / Host FS',
+        sub: '/dev/sdb · ext4/xfs · bind-mount',
+        zone: 'Zone 3 · Worker Node', kind: 'Host OS',
+        csiRole: 'Filesystem, block device & mount namespace',
+        endpoint: 'Syscalls: mkfs, mount, umount, resize2fs',
+        cmd: 'lsblk && findmnt | grep kubernetes.io~csi',
+        desc: 'Hạt nhân Linux của worker node nhận thiết bị block (vd /dev/sdb, /dev/nvme1n1), thực hiện format/mount vào globalmount, bind-mount sang thư mục Pod và truyền I/O đọc/ghi xuống backend.'
+      },
+
+      // Zone 4: Storage Backend
+      {
+        id: 'storage', x: 44, y: 572, w: 1112, h: 58,
+        title: 'Storage System / Cloud API  (AWS EBS · Ceph MON/OSD · Longhorn · vSphere · NFS)',
+        sub: 'Lưu trữ thực tế: tạo/xóa volume · chụp snapshot · mở rộng disk · attach/detach block device · phục vụ I/O',
+        zone: 'Zone 4 · Infrastructure', kind: 'External Storage',
+        csiRole: 'Lưu trữ vật lý / dịch vụ cloud bên ngoài K8s',
+        endpoint: 'REST/Cloud API (trái) · iSCSI / NVMe-oF / RBD (phải)',
+        cmd: 'aws ec2 describe-volumes / ceph status',
+        desc: 'Hệ thống lưu trữ thực sự nằm phía sau CSI. Nhận lệnh điều khiển (Control Path) từ CSI Controller để quản lý vòng đời ổ đĩa và trao đổi dữ liệu khối/file (Data Path) với Worker Node.'
+      }
+    ];
+
+    const NODE_MAP = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+    // =========================================================================
+    // 3. HAND-CRAFTED ORTHOGONAL / SMOOTH EDGE PATHS (no crossing over boxes!)
+    // =========================================================================
+    const BASE_EDGES = [
+      // Control Plane
+      { id: 'user-apiserver', d: 'M 180 100 L 240 100', proto: 'k8s', both: true },
+      { id: 'apiserver-scheduler', d: 'M 440 100 L 504 100', proto: 'k8s', both: true },
+      // API bus above scheduler into kube-controller-manager
+      { id: 'apiserver-pvctrl', d: 'M 365 58 L 365 40 Q 365 34 371 34 L 822 34 Q 828 34 828 40 L 828 64', proto: 'k8s', both: true },
+      { id: 'apiserver-adctrl', d: 'M 320 58 L 320 34 Q 320 26 328 26 L 1044 26 Q 1050 26 1050 32 L 1050 64', proto: 'k8s', both: true },
+
+      // API Server <-> CSI Controller Sidecars & kubelet (highway y=182)
+      { id: 'apiserver-extprov', d: 'M 300 142 L 300 176 Q 300 182 294 182 L 98 182 Q 92 182 92 188 L 92 244', proto: 'k8s', both: true },
+      { id: 'apiserver-extatt', d: 'M 320 142 L 320 176 Q 320 182 314 182 L 230 182 Q 224 182 224 188 L 224 244', proto: 'k8s', both: true },
+      { id: 'apiserver-extres', d: 'M 346 142 L 346 176 Q 346 182 350 182 L 352 182 Q 356 182 356 188 L 356 244', proto: 'k8s', both: true },
+      { id: 'apiserver-extsnap', d: 'M 372 142 L 372 176 Q 372 182 378 182 L 482 182 Q 488 182 488 188 L 488 244', proto: 'k8s', both: true },
+      { id: 'apiserver-kubelet', d: 'M 400 142 L 400 176 Q 400 182 406 182 L 693 182 Q 699 182 699 188 L 699 244', proto: 'k8s', both: true },
+
+      // CSI Controller Sidecars <-> CSI Controller Driver
+      { id: 'extprov-csictrl', d: 'M 92 316 L 92 396', proto: 'grpc' },
+      { id: 'extatt-csictrl', d: 'M 224 316 L 224 396', proto: 'grpc' },
+      { id: 'extres-csictrl', d: 'M 356 316 L 356 396', proto: 'grpc' },
+      { id: 'extsnap-csictrl', d: 'M 488 316 L 488 396', proto: 'grpc' },
+
+      // Worker Node internal
+      { id: 'kubelet-csinode', d: 'M 699 316 L 699 396', proto: 'grpc' },
+      { id: 'registrar-kubelet', d: 'M 804 280 L 786 280', proto: 'grpc' },
+      { id: 'registrar-csinode', d: 'M 895 316 L 895 352 Q 895 360 887 360 L 823 360 Q 815 360 815 368 L 815 396', proto: 'grpc' },
+      { id: 'kubelet-pod', d: 'M 758 244 L 758 230 Q 758 224 764 224 L 1079 224 Q 1085 224 1085 230 L 1085 244', proto: 'os' },
+      { id: 'csinode-hostfs', d: 'M 886 438 L 904 438', proto: 'os' },
+      { id: 'pod-hostfs', d: 'M 1085 316 L 1085 396', proto: 'os' },
+
+      // Control & Data path to Storage Backend
+      { id: 'csictrl-storage', d: 'M 290 480 L 290 572', proto: 'storage' },
+      { id: 'hostfs-storage', d: 'M 1035 480 L 1035 572', proto: 'storage' }
+    ];
+
+    // Helper: directional path for any (from, to) pair
+    const PATH_DEFS = {
+      'user->apiserver':         { d: 'M 180 100 L 240 100', lp: [210, 82] },
+      'apiserver->scheduler':    { d: 'M 440 100 L 504 100', lp: [472, 82] },
+      'scheduler->apiserver':    { d: 'M 504 100 L 440 100', lp: [472, 82] },
+      'apiserver->pv-ctrl':      { d: 'M 365 58 L 365 40 Q 365 34 371 34 L 822 34 Q 828 34 828 40 L 828 64', lp: [600, 34] },
+      'pv-ctrl->apiserver':      { d: 'M 828 64 L 828 40 Q 828 34 822 34 L 371 34 Q 365 34 365 40 L 365 58', lp: [600, 34] },
+      'apiserver->ad-ctrl':      { d: 'M 320 58 L 320 34 Q 320 26 328 26 L 1044 26 Q 1050 26 1050 32 L 1050 64', lp: [690, 26] },
+      'ad-ctrl->apiserver':      { d: 'M 1050 64 L 1050 32 Q 1050 26 1044 26 L 328 26 Q 320 26 320 34 L 320 58', lp: [690, 26] },
+
+      'apiserver->ext-prov':     { d: 'M 300 142 L 300 176 Q 300 182 294 182 L 98 182 Q 92 182 92 188 L 92 244', lp: [190, 182] },
+      'ext-prov->apiserver':     { d: 'M 92 244 L 92 188 Q 92 182 98 182 L 294 182 Q 300 182 300 176 L 300 142', lp: [190, 182] },
+      'apiserver->ext-att':      { d: 'M 320 142 L 320 176 Q 320 182 314 182 L 230 182 Q 224 182 224 188 L 224 244', lp: [272, 182] },
+      'ext-att->apiserver':      { d: 'M 224 244 L 224 188 Q 224 182 230 182 L 314 182 Q 320 182 320 176 L 320 142', lp: [272, 182] },
+      'apiserver->ext-res':      { d: 'M 346 142 L 346 176 Q 346 182 350 182 L 352 182 Q 356 182 356 188 L 356 244', lp: [356, 182] },
+      'ext-res->apiserver':      { d: 'M 356 244 L 356 188 Q 356 182 352 182 L 350 182 Q 346 182 346 176 L 346 142', lp: [356, 182] },
+      'apiserver->ext-snap':     { d: 'M 372 142 L 372 176 Q 372 182 378 182 L 482 182 Q 488 182 488 188 L 488 244', lp: [435, 182] },
+      'ext-snap->apiserver':     { d: 'M 488 244 L 488 188 Q 488 182 482 182 L 378 182 Q 372 182 372 176 L 372 142', lp: [435, 182] },
+      'apiserver->kubelet':      { d: 'M 400 142 L 400 176 Q 400 182 406 182 L 693 182 Q 699 182 699 188 L 699 244', lp: [550, 182] },
+      'kubelet->apiserver':      { d: 'M 699 244 L 699 188 Q 699 182 693 182 L 406 182 Q 400 182 400 176 L 400 142', lp: [550, 182] },
+
+      'ext-prov->csi-ctrl':      { d: 'M 92 316 L 92 396', lp: [92, 355] },
+      'ext-att->csi-ctrl':       { d: 'M 224 316 L 224 396', lp: [224, 355] },
+      'ext-res->csi-ctrl':       { d: 'M 356 316 L 356 396', lp: [356, 355] },
+      'ext-snap->csi-ctrl':      { d: 'M 488 316 L 488 396', lp: [488, 355] },
+
+      'kubelet->csi-node':       { d: 'M 699 316 L 699 396', lp: [705, 355] },
+      'registrar->kubelet':      { d: 'M 804 280 L 786 280', lp: [795, 256] },
+      'registrar->csi-node':     { d: 'M 895 316 L 895 352 Q 895 360 887 360 L 823 360 Q 815 360 815 368 L 815 396', lp: [865, 355] },
+      'kubelet->pod':            { d: 'M 758 244 L 758 230 Q 758 224 764 224 L 1079 224 Q 1085 224 1085 230 L 1085 244', lp: [922, 224] },
+      'csi-node->host-fs':       { d: 'M 886 438 L 904 438', lp: [895, 416] },
+      'pod->host-fs':            { d: 'M 1085 316 L 1085 396', lp: [1085, 355] },
+
+      'csi-ctrl->storage':       { d: 'M 290 480 L 290 572', lp: [290, 526] },
+      'host-fs->storage':        { d: 'M 1035 480 L 1035 572', lp: [1035, 526] }
+    };
+
+    // =========================================================================
+    // 4. ALL CSI LIFECYCLE FLOWS
+    // =========================================================================
+    const FLOWS = [
+      {
+        id: 'all',
+        tab: '⚡ Toàn trình chính',
+        summary: 'Tạo PVC → Provision → Schedule → Attach → Stage → Publish → I/O',
+        seqActors: ['user', 'apiserver', 'pv-ctrl', 'ext-prov', 'scheduler', 'ad-ctrl', 'ext-att', 'csi-ctrl', 'kubelet', 'csi-node', 'host-fs', 'pod', 'storage'],
+        steps: [
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Apply PVC',
+            title: 'Người dùng tạo yêu cầu ổ đĩa (PVC)',
+            method: 'POST PersistentVolumeClaim (my-pvc)',
+            desc: 'Bạn gửi manifest PVC (ví dụ 10Gi, ReadWriteOnce, storageClassName: csi-sc). kube-apiserver xác thực, lưu PVC vào etcd ở trạng thái Pending.',
+            payload: `apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: my-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-sc\n  resources:\n    requests: { storage: 10Gi }`,
+            tip: 'Nếu StorageClass có volumeBindingMode: WaitForFirstConsumer, PVC sẽ chờ Pod được tạo & schedule xong mới bắt đầu cấp phát.',
+            state: { pvc: 'Pending', pv: 'Chưa có', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Chưa tạo' }
+          },
+          {
+            from: 'apiserver', to: 'pv-ctrl', proto: 'k8s',
+            short: 'Watch PVC',
+            title: 'PV Controller gắn annotation provisioner',
+            method: 'Update PVC annotation',
+            desc: 'PV Controller thấy PVC chưa có volumeName và StorageClass trỏ tới một CSI driver ngoài. Nó đánh dấu annotation volume.kubernetes.io/storage-provisioner để external-provisioner tiếp nhận.',
+            payload: `metadata:\n  annotations:\n    volume.kubernetes.io/storage-provisioner: ebs.csi.aws.com`,
+            tip: 'PV Controller KHÔNG tự tạo volume CSI; nó chỉ điều phối và đảm nhiệm việc bind PVC↔PV.',
+            state: { pvc: 'Pending (annotated)', pv: 'Chưa có', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Chưa tạo' }
+          },
+          {
+            from: 'apiserver', to: 'ext-prov', proto: 'k8s',
+            short: 'Watch PVC',
+            title: 'external-provisioner nhận sự kiện PVC',
+            method: 'Informer / Watch PVC',
+            desc: 'Sidecar external-provisioner đang watch kube-apiserver thấy annotation khớp tên driver của mình. Nó đọc tham số StorageClass (type, iops, encrypted...) và chuẩn bị gọi gRPC.',
+            payload: `Watch Event: ADDED/MODIFIED\nPVC: default/my-pvc (10Gi, gp3)\nProvisioner matches: ebs.csi.aws.com`,
+            tip: 'Dùng leader election nên dù chạy nhiều replica, chỉ 1 external-provisioner xử lý tránh tạo trùng volume.',
+            state: { pvc: 'Provisioning...', pv: 'Chưa có', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Đang chuẩn bị' }
+          },
+          {
+            from: 'ext-prov', to: 'csi-ctrl', proto: 'grpc',
+            short: 'CreateVolume',
+            title: 'Gọi gRPC CreateVolume xuống CSI Driver',
+            method: 'csi.v1.Controller/CreateVolume',
+            desc: 'external-provisioner gửi yêu cầu tạo volume chuẩn CSI qua Unix Domain Socket (/csi/csi.sock) tới container CSI Driver (Controller Service).',
+            payload: `CreateVolumeRequest {\n  name: "pvc-8f3c12a0",\n  capacity_range: { required_bytes: 10Gi },\n  volume_capabilities: [SINGLE_NODE_WRITER, ext4],\n  parameters: { type: "gp3" }\n}`,
+            tip: 'Tên volume theo format pvc-<uid> giúp đảm bảo tính idempotent (gọi lại không tạo trùng).',
+            state: { pvc: 'Provisioning...', pv: 'Chưa có', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Đang gọi API' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Tạo disk thật',
+            title: 'Storage Backend khởi tạo ổ đĩa thực tế',
+            method: 'Backend API (CreateVolume)',
+            desc: 'CSI Driver dịch lệnh gRPC sang API của hạ tầng lưu trữ (AWS EBS, Ceph, Longhorn...) để tạo volume thật và trả về volume_id duy nhất (vol-01ab).',
+            payload: `Backend Response:\n  volume_id: "vol-01ab"\n  capacity_bytes: 10737418240\n  accessible_topology: [{ zone: "ap-se-1a" }]`,
+            tip: 'Kiểm tra event bằng `kubectl describe pvc my-pvc` nếu tạo disk thất bại do quota hoặc thiếu IAM/quyền.',
+            state: { pvc: 'Provisioning...', pv: 'Chưa có', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Created (vol-01ab)' }
+          },
+          {
+            from: 'ext-prov', to: 'apiserver', proto: 'k8s',
+            short: 'Tạo PV',
+            title: 'Tạo đối tượng PersistentVolume (PV)',
+            method: 'POST PersistentVolume (pv-01ab)',
+            desc: 'Nhận volume_id từ CSI Driver, external-provisioner tạo đối tượng PV trên Kubernetes, lưu thông tin driver, volumeHandle: vol-01ab, reclaimPolicy và topology.',
+            payload: `kind: PersistentVolume\nmetadata: { name: pvc-8f3c12a0 }\nspec:\n  capacity: { storage: 10Gi }\n  csi:\n    driver: ebs.csi.aws.com\n    volumeHandle: vol-01ab`,
+            tip: 'PV là object cluster-scoped đại diện cho một volume thực tế đã tồn tại trên backend.',
+            state: { pvc: 'Pending', pv: 'Available (vol-01ab)', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Created (detached)' }
+          },
+          {
+            from: 'pv-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'Bind PVC↔PV',
+            title: 'Bind hai chiều PVC và PV',
+            method: 'Update PVC.status = Bound',
+            desc: 'PV Controller phát hiện PV khớp với PVC, liên kết hai chiều (PVC.spec.volumeName ↔ PV.spec.claimRef) và chuyển cả hai sang trạng thái Bound.',
+            payload: `PVC.status.phase = Bound\nPV.status.phase  = Bound\nPV.spec.claimRef = default/my-pvc`,
+            tip: 'Lúc này volume MỚI chỉ được tạo ra trên backend, CHƯA hề gắn vào node nào!',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Created (detached)' }
+          },
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Apply Pod',
+            title: 'Tạo Pod có mount PVC',
+            method: 'POST Pod (app-pod)',
+            desc: 'Người dùng triển khai Pod tham chiếu claimName: my-pvc và khai báo volumeMounts vào đường dẫn /data bên trong container.',
+            payload: `kind: Pod\nmetadata: { name: app-pod }\nspec:\n  volumes:\n    - name: data\n      persistentVolumeClaim: { claimName: my-pvc }\n  containers:\n    - name: app\n      volumeMounts: [{ name: data, mountPath: /data }]`,
+            tip: 'Pod ở trạng thái Pending cho tới khi kube-scheduler chọn được node hợp lệ.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Chưa có', pod: 'Pending', fs: 'Trống', disk: 'Detached' }
+          },
+          {
+            from: 'scheduler', to: 'apiserver', proto: 'k8s',
+            short: 'Schedule → Node',
+            title: 'kube-scheduler gán Pod vào worker-1',
+            method: 'POST Pod/binding (nodeName: worker-1)',
+            desc: 'Scheduler xét tài nguyên và ràng buộc topology/nodeAffinity của PV (ví dụ cùng AZ ap-se-1a), rồi gán Pod.spec.nodeName = worker-1.',
+            payload: `Pod/binding:\n  target: { kind: Node, name: worker-1 }\nCondition: PodScheduled = True`,
+            tip: 'Nếu PV nằm ở AZ khác với tất cả node còn tài nguyên, Pod sẽ kẹt Pending (node affinity conflict).',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Chưa có', pod: 'Scheduled (worker-1)', fs: 'Trống', disk: 'Detached' }
+          },
+          {
+            from: 'ad-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'Tạo VA',
+            title: 'AD Controller tạo VolumeAttachment',
+            method: 'POST VolumeAttachment',
+            desc: 'Attach/Detach Controller kiểm tra CSIDriver.attachRequired = true và đọc nodeID từ CSINode của worker-1, sau đó tạo object VolumeAttachment yêu cầu gắn vol-01ab vào worker-1.',
+            payload: `kind: VolumeAttachment\nspec:\n  attacher: ebs.csi.aws.com\n  nodeName: worker-1\n  source: { persistentVolumeName: pvc-8f3c12a0 }`,
+            tip: 'Với storage dạng NFS/EFS (attachRequired: false), Kubernetes bỏ qua bước Attach và đi thẳng tới Mount.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Created (attached=false)', pod: 'ContainerCreating', fs: 'Trống', disk: 'Attaching...' }
+          },
+          {
+            from: 'ext-att', to: 'csi-ctrl', proto: 'grpc',
+            short: 'ControllerPublish',
+            title: 'external-attacher gọi ControllerPublishVolume',
+            method: 'csi.v1.Controller/ControllerPublishVolume',
+            desc: 'Sidecar external-attacher watch VolumeAttachment và gọi gRPC ControllerPublishVolume kèm volume_id và node_id xuống CSI Driver (Controller).',
+            payload: `ControllerPublishVolumeRequest {\n  volume_id: "vol-01ab",\n  node_id: "worker-1",\n  readonly: false\n}`,
+            tip: 'Lỗi "Multi-Attach error" xảy ra tại đây nếu volume ReadWriteOnce vẫn còn gắn trên node cũ.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Attaching...', pod: 'ContainerCreating', fs: 'Trống', disk: 'Attaching...' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Gắn disk → node',
+            title: 'Backend gắn ổ đĩa vào node worker-1',
+            method: 'Backend Attach (iSCSI / NVMe / Cloud API)',
+            desc: 'Storage backend gắn volume vol-01ab vào máy chủ worker-1 (thường xuất hiện như block device /dev/sdb hoặc /dev/nvme1n1). Sau đó external-attacher cập nhật VolumeAttachment.status.attached = true.',
+            payload: `Attach Success:\n  devicePath: "/dev/sdb"\nVolumeAttachment.status.attached: true`,
+            tip: 'Ở bước này, đĩa đã xuất hiện trong OS của node nhưng CHƯA được format hay mount vào thư mục nào!',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Attached = true', pod: 'ContainerCreating', fs: 'Raw /dev/sdb', disk: 'Attached (worker-1)' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'NodeStageVolume',
+            title: 'kubelet gọi NodeStageVolume (Format & Global Mount)',
+            method: 'csi.v1.Node/NodeStageVolume',
+            desc: 'Khi thấy VolumeAttachment.attached = true, kubelet gọi NodeStageVolume trên node worker-1. CSI Node Driver format filesystem (ext4/xfs nếu đĩa mới) và mount /dev/sdb vào global staging path.',
+            payload: `staging_target_path:\n  /var/lib/kubelet/plugins/kubernetes.io/csi/\n  ebs.csi.aws.com/<hash>/globalmount`,
+            tip: 'Mỗi volume chỉ Stage 1 lần duy nhất trên 1 node, kể cả khi nhiều Pod trên node đó cùng dùng (vd ROX/RWX).',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Attached = true', pod: 'ContainerCreating', fs: 'Staged (ext4)', disk: 'Mounted (global)' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'NodePublishVolume',
+            title: 'kubelet gọi NodePublishVolume (Bind-mount vào Pod)',
+            method: 'csi.v1.Node/NodePublishVolume',
+            desc: 'Tiếp theo kubelet gọi NodePublishVolume. CSI Node Driver thực hiện bind-mount từ globalmount sang thư mục volume riêng của app-pod trên host.',
+            payload: `target_path:\n  /var/lib/kubelet/pods/<pod-uid>/volumes/\n  kubernetes.io~csi/pvc-8f3c12a0/mount`,
+            tip: 'Phân biệt nhanh: Stage = format & mount thiết bị vào Node; Publish = bind-mount vào từng Pod.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Attached = true', pod: 'Starting...', fs: 'Published (Pod)', disk: 'Mounted (Pod)' }
+          },
+          {
+            from: 'pod', to: 'host-fs', proto: 'os',
+            short: 'Đọc / Ghi /data',
+            title: 'Container chạy & đọc/ghi dữ liệu trực tiếp',
+            method: 'POSIX File I/O (/data → /dev/sdb)',
+            desc: 'kubelet khởi chạy container với mount namespace ánh xạ target_path vào /data. Ứng dụng đọc/ghi file bình thường qua Linux Kernel VFS xuống ổ đĩa thực tế trên Storage Backend.',
+            payload: `$ kubectl exec app-pod -- df -h /data\nFilesystem   Size  Used Avail Use% Mounted on\n/dev/sdb     9.8G   24K  9.3G   1% /data`,
+            tip: 'Nếu container bị crash/restart trên cùng node, kubelet chỉ chạy lại container mà không cần detach volume.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Attached = true', pod: 'Running ✓', fs: 'Mounted /data', disk: 'Active I/O' }
+          }
+        ]
+      },
+
+      {
+        id: 'startup',
+        tab: '1. Đăng ký CSI',
+        summary: 'Khởi động DaemonSet & Controller, đăng ký plugin với kubelet & CSINode',
+        seqActors: ['registrar', 'csi-node', 'kubelet', 'apiserver', 'ext-prov', 'ext-att', 'csi-ctrl'],
+        steps: [
+          {
+            from: 'registrar', to: 'csi-node', proto: 'grpc',
+            short: 'NodeGetInfo',
+            title: 'node-driver-registrar hỏi thông tin CSI Node Driver',
+            method: 'GetPluginInfo() & NodeGetInfo()',
+            desc: 'Khi DaemonSet CSI Node khởi động trên worker node, sidecar node-driver-registrar gọi CSI Driver qua csi.sock để lấy tên driver (vd ebs.csi.aws.com), node_id, số volume tối đa và topology.',
+            payload: `NodeGetInfoResponse {\n  node_id: "i-0a1b2c3d",\n  max_volumes_per_node: 25,\n  accessible_topology: { zone: "ap-se-1a" }\n}`,
+            tip: 'Nếu csi.sock chưa được tạo, registrar sẽ retry liên tục (CrashLoopBackOff hoặc log "socket not found").',
+            state: { pvc: '—', pv: '—', va: '—', pod: 'CSI Node Init', fs: 'csi.sock ready', disk: '—' }
+          },
+          {
+            from: 'registrar', to: 'kubelet', proto: 'grpc',
+            short: 'RegisterPlugin',
+            title: 'Đăng ký driver với kubelet plugin watcher',
+            method: 'pluginregistration.Registration/NotifyRegistrationStatus',
+            desc: 'node-driver-registrar đặt file socket <driver>-reg.sock vào /var/lib/kubelet/plugins_registry/. kubelet phát hiện, kết nối và hoàn tất bắt tay đăng ký CSI plugin.',
+            payload: `Registration Socket:\n  /var/lib/kubelet/plugins_registry/ebs.csi.aws.com-reg.sock\nCSI Endpoint:\n  /var/lib/kubelet/plugins/ebs.csi.aws.com/csi.sock`,
+            tip: 'Mount sai hostPath bidirectional (MountPropagation) là lỗi phổ biến khiến kubelet không thấy mount.',
+            state: { pvc: '—', pv: '—', va: '—', pod: 'Registering...', fs: 'reg.sock linked', disk: '—' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'Verify Capabilities',
+            title: 'kubelet xác minh khả năng của CSI Node',
+            method: 'NodeGetInfo() & NodeGetCapabilities()',
+            desc: 'kubelet trực tiếp gọi lại CSI Driver qua csi.sock để xác nhận driver hỗ trợ các hàm Node nào (STAGE_UNSTAGE_VOLUME, EXPAND_VOLUME, VOLUME_CONDITION...).',
+            payload: `NodeGetCapabilities:\n  - STAGE_UNSTAGE_VOLUME\n  - EXPAND_VOLUME\n  - GET_VOLUME_STATS`,
+            tip: 'Nếu thiếu STAGE_UNSTAGE_VOLUME, kubelet sẽ bỏ qua NodeStageVolume và gọi thẳng NodePublishVolume.',
+            state: { pvc: '—', pv: '—', va: '—', pod: 'Verified', fs: 'Node Ready', disk: '—' }
+          },
+          {
+            from: 'kubelet', to: 'apiserver', proto: 'k8s',
+            short: 'Update CSINode',
+            title: 'kubelet cập nhật đối tượng CSINode',
+            method: 'PATCH CSINode/worker-1',
+            desc: 'kubelet ghi thông tin driver vừa đăng ký (nodeID, allocatable.count, topologyKeys) vào object CSINode trên kube-apiserver để scheduler và AD Controller biết.',
+            payload: `kind: CSINode\nmetadata: { name: worker-1 }\nspec:\n  drivers:\n    - name: ebs.csi.aws.com\n      nodeID: i-0a1b2c3d\n      topologyKeys: [topology.ebs.csi.aws.com/zone]`,
+            tip: 'Kiểm tra bằng `kubectl get csinode worker-1 -o yaml`. Nếu thiếu driver ở đây, Pod không gắn được volume.',
+            state: { pvc: '—', pv: '—', va: '—', pod: 'CSI Node Ready ✓', fs: 'CSINode synced', disk: '—' }
+          },
+          {
+            from: 'ext-prov', to: 'csi-ctrl', proto: 'grpc',
+            short: 'Probe & Caps',
+            title: 'Các Controller Sidecar kiểm tra CSI Driver (Controller)',
+            method: 'Identity/Probe() & ControllerGetCapabilities()',
+            desc: 'Các sidecar (provisioner, attacher, resizer, snapshotter) trong CSI Controller Pod gọi Probe() để chờ driver sẵn sàng và hỏi danh sách capability được hỗ trợ trước khi watch API.',
+            payload: `ControllerGetCapabilities:\n  - CREATE_DELETE_VOLUME\n  - PUBLISH_UNPUBLISH_VOLUME\n  - CREATE_DELETE_SNAPSHOT\n  - EXPAND_VOLUME`,
+            tip: 'Nếu driver lỗi kết nối tới cloud API lúc khởi động, Probe() trả ready=false để sidecar chờ.',
+            state: { pvc: '—', pv: '—', va: '—', pod: 'CSI Ctrl Ready ✓', fs: 'CSINode synced', disk: 'API Connected' }
+          },
+          {
+            from: 'ext-att', to: 'apiserver', proto: 'k8s',
+            short: 'Đọc CSIDriver',
+            title: 'Đối chiếu cấu hình toàn cục từ object CSIDriver',
+            method: 'GET CSIDriver/ebs.csi.aws.com',
+            desc: 'K8s control plane & sidecar đọc object CSIDriver (do Helm/manifest cài đặt) để biết có cần bước Attach không (attachRequired), có cần truyền thông tin Pod khi mount không (podInfoOnMount)...',
+            payload: `kind: CSIDriver\nmetadata: { name: ebs.csi.aws.com }\nspec:\n  attachRequired: true\n  podInfoOnMount: false\n  volumeLifecycleModes: [Persistent]`,
+            tip: 'Hệ thống CSI đã sẵn sàng hoàn toàn để nhận PVC, Pod và Snapshot!',
+            state: { pvc: 'Sẵn sàng', pv: 'Sẵn sàng', va: 'Sẵn sàng', pod: 'Hệ thống Ready ✓', fs: 'Registered', disk: 'API Connected' }
+          }
+        ]
+      },
+
+      {
+        id: 'provision',
+        tab: '2. Tạo Volume',
+        summary: 'Dynamic Provisioning: PVC → PV Controller → external-provisioner → CreateVolume → PV Bound',
+        seqActors: ['user', 'apiserver', 'pv-ctrl', 'ext-prov', 'csi-ctrl', 'storage'],
+        steps: [
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Apply PVC',
+            title: 'Gửi manifest PersistentVolumeClaim',
+            method: 'POST PersistentVolumeClaim',
+            desc: 'Người dùng tạo PVC chỉ định storageClassName: csi-sc và dung lượng mong muốn (10Gi). Chưa có PV nào được gán.',
+            payload: `kind: PersistentVolumeClaim\nmetadata: { name: my-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-sc\n  resources: { requests: { storage: 10Gi } }`,
+            tip: 'PVC là resource namespaced (thuộc 1 namespace cụ thể), còn PV là cluster-scoped.',
+            state: { pvc: 'Pending', pv: 'Chưa có', va: '—', pod: '—', fs: '—', disk: 'Chưa tạo' }
+          },
+          {
+            from: 'apiserver', to: 'pv-ctrl', proto: 'k8s',
+            short: 'Watch PVC mới',
+            title: 'PV Controller kiểm tra StorageClass',
+            method: 'Watch PVC & Read StorageClass',
+            desc: 'PV Controller phát hiện PVC chưa bind, tra cứu StorageClass `csi-sc` để xem provisioner và volumeBindingMode (Immediate hay WaitForFirstConsumer).',
+            payload: `StorageClass: csi-sc\nprovisioner: ebs.csi.aws.com\nvolumeBindingMode: Immediate\nreclaimPolicy: Delete\nallowVolumeExpansion: true`,
+            tip: 'Nếu volumeBindingMode: WaitForFirstConsumer, bước tiếp theo sẽ tạm dừng đến khi có Pod được scheduler chọn node.',
+            state: { pvc: 'Pending', pv: 'Chưa có', va: '—', pod: '—', fs: '—', disk: 'Chưa tạo' }
+          },
+          {
+            from: 'pv-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'Gắn annotation',
+            title: 'Đánh dấu PVC cần external provisioner',
+            method: 'PATCH PVC annotations',
+            desc: 'PV Controller gắn annotation `volume.kubernetes.io/storage-provisioner: ebs.csi.aws.com` (và legacy `volume.beta.kubernetes.io/storage-provisioner`) để bàn giao cho sidecar ngoài.',
+            payload: `annotations:\n  volume.kubernetes.io/storage-provisioner: ebs.csi.aws.com\n  volume.kubernetes.io/selected-node: ""`,
+            tip: 'Nếu PVC kẹt Pending mà chưa có annotation này, kiểm tra lại tên storageClassName có tồn tại không.',
+            state: { pvc: 'Pending (annotated)', pv: 'Chưa có', va: '—', pod: '—', fs: '—', disk: 'Chưa tạo' }
+          },
+          {
+            from: 'apiserver', to: 'ext-prov', proto: 'k8s',
+            short: 'Trigger Provision',
+            title: 'external-provisioner nhận việc từ API server',
+            method: 'Informer queue: default/my-pvc',
+            desc: 'external-provisioner nhận thấy annotation khớp tên driver của nó và lấy thêm Secret (nếu StorageClass cấu hình csi.storage.k8s.io/provisioner-secret-name).',
+            payload: `Action: Provision PVC default/my-pvc\nParameters from SC: { type: "gp3", fsType: "ext4" }`,
+            tip: 'Nếu tạo PVC từ Snapshot hoặc Clone PVC khác, sidecar sẽ truyền thêm `volume_content_source` vào request.',
+            state: { pvc: 'Provisioning...', pv: 'Chưa có', va: '—', pod: '—', fs: '—', disk: 'Đang chuẩn bị' }
+          },
+          {
+            from: 'ext-prov', to: 'csi-ctrl', proto: 'grpc',
+            short: 'CreateVolume',
+            title: 'Gọi gRPC CreateVolume',
+            method: 'csi.v1.Controller/CreateVolume',
+            desc: 'external-provisioner gửi CreateVolumeRequest chứa tên volume, kích thước tối thiểu/tối đa, accessMode, fsType, parameters và accessibility_requirements (topology nếu có).',
+            payload: `CreateVolumeRequest {\n  name: "pvc-8f3c12a0",\n  capacity_range: { required_bytes: 10737418240 },\n  volume_capabilities: [{ mount: { fs_type: "ext4" }, access_mode: SINGLE_NODE_WRITER }],\n  parameters: { type: "gp3" }\n}`,
+            tip: 'Có thể bật log mức debug (`--v=5`) trên container csi-provisioner để xem chi tiết payload gRPC.',
+            state: { pvc: 'Provisioning...', pv: 'Chưa có', va: '—', pod: '—', fs: '—', disk: 'Đang gọi API' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Gọi Backend API',
+            title: 'Tạo ổ đĩa vật lý / cloud volume',
+            method: 'Storage Vendor Create API',
+            desc: 'CSI Controller Driver thực thi lời gọi API tới Storage Backend để cấp phát thật. Backend trả về mã định danh duy nhất (volume_id) và vùng topology khả dụng.',
+            payload: `CreateVolumeResponse {\n  volume: {\n    volume_id: "vol-01ab",\n    capacity_bytes: 10737418240,\n    accessible_topology: [{ "zone": "ap-se-1a" }]\n  }\n}`,
+            tip: 'Volume mới tạo xong hoàn toàn trống (chưa gắn vào host nào, chưa format filesystem).',
+            state: { pvc: 'Provisioning...', pv: 'Chưa có', va: '—', pod: '—', fs: '—', disk: 'Created (vol-01ab)' }
+          },
+          {
+            from: 'ext-prov', to: 'apiserver', proto: 'k8s',
+            short: 'Tạo PV object',
+            title: 'Ghi đối tượng PersistentVolume lên K8s',
+            method: 'POST PersistentVolume',
+            desc: 'external-provisioner tạo PV trỏ vào volumeHandle: vol-01ab, gắn nodeAffinity theo topology backend trả về và đặt claimRef tạm tới PVC.',
+            payload: `kind: PersistentVolume\nmetadata: { name: pvc-8f3c12a0 }\nspec:\n  capacity: { storage: 10Gi }\n  persistentVolumeReclaimPolicy: Delete\n  csi: { driver: ebs.csi.aws.com, volumeHandle: vol-01ab, fsType: ext4 }`,
+            tip: 'Nếu bước này thất bại (lỗi API server), external-provisioner sẽ dọn hoặc retry ở vòng sync sau.',
+            state: { pvc: 'Pending', pv: 'Available (vol-01ab)', va: '—', pod: '—', fs: '—', disk: 'Created (detached)' }
+          },
+          {
+            from: 'pv-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'Bind PVC↔PV',
+            title: 'Hoàn tất Bind PVC và PV',
+            method: 'PATCH PVC & PV -> Bound',
+            desc: 'PV Controller xác nhận cặp PVC↔PV khớp hoàn toàn (dung lượng, accessMode, storageClass) và chuyển trạng thái cả hai sang Bound.',
+            payload: `PVC default/my-pvc -> status.phase: Bound\nPV  pvc-8f3c12a0   -> status.phase: Bound`,
+            tip: 'Chạy `kubectl get pvc,pv` để xác nhận cả 2 đều hiển thị BOUND.',
+            state: { pvc: 'Bound (10Gi) ✓', pv: 'Bound (vol-01ab)', va: '—', pod: '—', fs: '—', disk: 'Created (detached)' }
+          }
+        ]
+      },
+
+      {
+        id: 'attach',
+        tab: '3. Gắn vào Node',
+        summary: 'Attach flow: Pod Scheduled → AD Controller → VolumeAttachment → ControllerPublishVolume',
+        seqActors: ['user', 'apiserver', 'scheduler', 'ad-ctrl', 'ext-att', 'csi-ctrl', 'storage'],
+        steps: [
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Apply Pod',
+            title: 'Tạo Pod sử dụng PVC đã Bound',
+            method: 'POST Pod (app-pod)',
+            desc: 'Pod khai báo sử dụng persistentVolumeClaim `my-pvc`. Lúc này Pod chưa có `nodeName` nên hệ thống chưa biết phải gắn ổ đĩa vào máy chủ nào.',
+            payload: `spec:\n  volumes:\n    - name: data\n      persistentVolumeClaim: { claimName: my-pvc }`,
+            tip: 'Nếu dùng volumeBindingMode: WaitForFirstConsumer, bước tạo Volume (Provision) cũng chạy xen ngay sau bước Schedule.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Chưa có', pod: 'Pending', fs: '—', disk: 'Detached' }
+          },
+          {
+            from: 'apiserver', to: 'scheduler', proto: 'k8s',
+            short: 'Watch Pod Pending',
+            title: 'kube-scheduler đánh giá Topology & Node',
+            method: 'Filter & Score Nodes (VolumeBinding plugin)',
+            desc: 'Scheduler kiểm tra nodeAffinity trên PV (vd: chỉ zone ap-se-1a) và giới hạn max_volumes_per_node từ CSINode để lọc các node hợp lệ.',
+            payload: `Nodes scanned:\n  - worker-1 (zone ap-se-1a, 4/25 vols) -> OK\n  - worker-2 (zone ap-se-1b) -> filtered out`,
+            tip: 'Nếu tất cả node cùng zone với PV đều hết slot volume hoặc full RAM/CPU, Pod sẽ ở Pending.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Chưa có', pod: 'Scheduling...', fs: '—', disk: 'Detached' }
+          },
+          {
+            from: 'scheduler', to: 'apiserver', proto: 'k8s',
+            short: 'Bind Node',
+            title: 'Gán Pod vào worker-1',
+            method: 'POST Pod/binding',
+            desc: 'Scheduler quyết định chọn `worker-1` và ghi `Pod.spec.nodeName = worker-1` lên kube-apiserver.',
+            payload: `Pod.spec.nodeName = "worker-1"\nEvent: Successfully assigned default/app-pod to worker-1`,
+            tip: 'Sau bước này cả AD Controller (control plane) lẫn kubelet (worker-1) đều bắt đầu phản ứng song song.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Chưa có', pod: 'Scheduled (worker-1)', fs: '—', disk: 'Detached' }
+          },
+          {
+            from: 'apiserver', to: 'ad-ctrl', proto: 'k8s',
+            short: 'Watch Pod+Node',
+            title: 'AD Controller phát hiện volume cần Attach',
+            method: 'Reconcile Desired vs Actual State',
+            desc: 'Attach/Detach Controller thấy Pod trên `worker-1` tham chiếu `pvc-8f3c12a0` nhưng volume này chưa được gắn vào `worker-1` trên bảng trạng thái của nó.',
+            payload: `Desired: vol-01ab attached to worker-1\nActual:  not attached\nCheck: CSIDriver.attachRequired == true`,
+            tip: 'AD Controller chỉ bỏ qua attach khi CSIDriver khai báo `attachRequired: false` (vd NFS).',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Đang tạo...', pod: 'ContainerCreating', fs: '—', disk: 'Detached' }
+          },
+          {
+            from: 'ad-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'Tạo VA',
+            title: 'Tạo đối tượng VolumeAttachment',
+            method: 'POST VolumeAttachment',
+            desc: 'AD Controller đọc `CSINode` của worker-1 và tạo đối tượng `VolumeAttachment` (tên dạng `csi-<hash>`) biểu thị mong muốn gắn PV vào worker-1.',
+            payload: `kind: VolumeAttachment\nmetadata: { name: csi-9e4a... }\nspec:\n  attacher: ebs.csi.aws.com\n  nodeName: worker-1\n  source: { persistentVolumeName: pvc-8f3c12a0 }\nstatus:\n  attached: false`,
+            tip: 'VolumeAttachment là cầu nối chính giữa Kubernetes core và CSI external-attacher.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=false', pod: 'ContainerCreating', fs: '—', disk: 'Detached' }
+          },
+          {
+            from: 'apiserver', to: 'ext-att', proto: 'k8s',
+            short: 'Watch VA',
+            title: 'external-attacher tiếp nhận VolumeAttachment',
+            method: 'Informer / Watch VolumeAttachment',
+            desc: 'Sidecar external-attacher lọc những VolumeAttachment có `spec.attacher` trùng tên driver và `status.attached == false`. Lấy `nodeID` từ CSINode và `volumeHandle` từ PV.',
+            payload: `Resolved:\n  volume_id: "vol-01ab"\n  node_id: "i-0a1b2c3d" (worker-1)`,
+            tip: 'Nếu `nodeID` chưa có trong CSINode (Node Agent chưa chạy), attach sẽ báo lỗi không tìm thấy node.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Processing...', pod: 'ContainerCreating', fs: '—', disk: 'Attaching...' }
+          },
+          {
+            from: 'ext-att', to: 'csi-ctrl', proto: 'grpc',
+            short: 'ControllerPublish',
+            title: 'Gọi gRPC ControllerPublishVolume',
+            method: 'csi.v1.Controller/ControllerPublishVolume',
+            desc: 'external-attacher gọi ControllerPublishVolume qua Unix Socket tới CSI Driver (Controller Service), kèm thông tin volume_id, node_id, capability và secret nếu có.',
+            payload: `ControllerPublishVolumeRequest {\n  volume_id: "vol-01ab",\n  node_id: "i-0a1b2c3d",\n  readonly: false,\n  volume_capability: { access_mode: SINGLE_NODE_WRITER }\n}`,
+            tip: 'Đây là bước hay gặp lỗi "volume is already exclusively attached to one node" (RWO multi-attach).',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Processing...', pod: 'ContainerCreating', fs: '—', disk: 'Attaching...' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Attach Block Device',
+            title: 'Storage Backend gắn ổ đĩa vào máy chủ worker-1',
+            method: 'Backend Attach (Cloud Hypervisor / iSCSI / NVMe-oF)',
+            desc: 'Backend ánh xạ block device vào worker-1 (kernel Linux phát hiện ổ mới như /dev/sdb hoặc /dev/nvme1n1) và trả về publish_context (vd devicePath).',
+            payload: `ControllerPublishVolumeResponse {\n  publish_context: { devicePath: "/dev/sdb" }\n}`,
+            tip: 'Với một số driver (vd Ceph RBD), bước attach logic diễn ra trên controller còn việc map thiết bị thật diễn ra ở NodeStageVolume.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Attaching...', pod: 'ContainerCreating', fs: 'Raw /dev/sdb', disk: 'Attached (worker-1)' }
+          },
+          {
+            from: 'ext-att', to: 'apiserver', proto: 'k8s',
+            short: 'VA attached=true',
+            title: 'Cập nhật VolumeAttachment.status.attached = true',
+            method: 'PATCH VolumeAttachment/status',
+            desc: 'external-attacher ghi `attached: true` và `attachmentMetadata` (chứa devicePath) lên VolumeAttachment. Lúc này kubelet trên worker-1 được phép bắt đầu Stage & Mount!',
+            payload: `status:\n  attached: true\n  attachmentMetadata:\n    devicePath: "/dev/sdb"`,
+            tip: 'Kiểm tra nhanh trạng thái gắn bằng `kubectl get volumeattachment`.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true ✓', pod: 'ContainerCreating', fs: 'Raw /dev/sdb', disk: 'Attached (worker-1)' }
+          }
+        ]
+      },
+
+      {
+        id: 'mount',
+        tab: '4. Mount vào Pod',
+        summary: 'NodeStageVolume (format & global mount) → NodePublishVolume (bind-mount) → Pod I/O',
+        seqActors: ['apiserver', 'kubelet', 'csi-node', 'host-fs', 'pod', 'storage'],
+        steps: [
+          {
+            from: 'apiserver', to: 'kubelet', proto: 'k8s',
+            short: 'Pod + VA attached',
+            title: 'kubelet xác nhận Pod được gán & Volume đã Attach',
+            method: 'WaitForAttach complete',
+            desc: 'Volume Manager bên trong kubelet (worker-1) theo dõi Pod và chờ VolumeAttachment.status.attached chuyển sang true trước khi thao tác filesystem cục bộ.',
+            payload: `Pod: default/app-pod (uid: 5e1d...)\nVolumeAttachment: attached = true\npublish_context: { devicePath: "/dev/sdb" }`,
+            tip: 'Nếu VolumeAttachment bị lỗi, Pod kẹt ContainerCreating kèm event "FailedAttachVolume".',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'ContainerCreating', fs: 'Raw /dev/sdb', disk: 'Attached' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'NodeStageVolume',
+            title: 'Gọi gRPC NodeStageVolume',
+            method: 'csi.v1.Node/NodeStageVolume',
+            desc: 'kubelet gọi NodeStageVolume yêu cầu CSI Node Driver chuẩn bị thiết bị block và mount vào thư mục tạm dùng chung toàn node (global staging path).',
+            payload: `NodeStageVolumeRequest {\n  volume_id: "vol-01ab",\n  staging_target_path: ".../plugins/kubernetes.io/csi/.../globalmount",\n  volume_capability: { mount: { fs_type: "ext4" } },\n  publish_context: { devicePath: "/dev/sdb" }\n}`,
+            tip: 'Nếu nhiều Pod trên CÙNG 1 node dùng chung 1 volume, NodeStageVolume chỉ chạy 1 lần duy nhất.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'ContainerCreating', fs: 'Staging...', disk: 'Attached' }
+          },
+          {
+            from: 'csi-node', to: 'host-fs', proto: 'os',
+            short: 'mkfs & mount global',
+            title: 'Format filesystem (nếu trống) & Mount globalmount',
+            method: 'blkid → mkfs.ext4 → mount',
+            desc: 'CSI Node Driver kiểm tra /dev/sdb có filesystem chưa. Nếu ổ mới hoàn toàn, nó chạy mkfs.ext4 (hoặc xfs) rồi mount thiết bị vào thư mục `globalmount` của node.',
+            payload: `# Nếu volume mới chưa có filesystem:\n$ mkfs.ext4 -F /dev/sdb\n$ mount -t ext4 /dev/sdb /var/lib/kubelet/plugins/.../globalmount`,
+            tip: 'Với Raw Block Volume (`volumeMode: Block`), bước mkfs/mount filesystem sẽ được bỏ qua.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'ContainerCreating', fs: 'globalmount (ext4)', disk: 'Mounted (global)' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'NodePublishVolume',
+            title: 'Gọi gRPC NodePublishVolume',
+            method: 'csi.v1.Node/NodePublishVolume',
+            desc: 'Tiếp theo kubelet gọi NodePublishVolume kèm cả `staging_target_path` và `target_path` (đường dẫn riêng của Pod hiện tại).',
+            payload: `NodePublishVolumeRequest {\n  volume_id: "vol-01ab",\n  staging_target_path: ".../globalmount",\n  target_path: "/var/lib/kubelet/pods/5e1d.../volumes/kubernetes.io~csi/pvc-8f3c12a0/mount",\n  readonly: false\n}`,
+            tip: 'Đây là bước tạo mount điểm riêng cho TỪNG Pod; cũng là lúc áp dụng cờ readOnly hoặc fsGroup/SELinux nếu có.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'ContainerCreating', fs: 'Publishing...', disk: 'Mounted (global)' }
+          },
+          {
+            from: 'csi-node', to: 'host-fs', proto: 'os',
+            short: 'bind-mount Pod',
+            title: 'Bind-mount từ globalmount vào thư mục Pod',
+            method: 'mount --bind globalmount → target_path',
+            desc: 'CSI Node Driver dùng Linux bind-mount để ánh xạ `globalmount` vào thư mục riêng của Pod (kèm remount `ro` nếu Pod yêu cầu chỉ đọc).',
+            payload: `$ mount --bind \\\n  /var/lib/kubelet/plugins/.../globalmount \\\n  /var/lib/kubelet/pods/5e1d.../volumes/kubernetes.io~csi/.../mount`,
+            tip: 'MountPropagation `Bidirectional` trên CSI Node DaemonSet là bắt buộc để bind-mount hiển thị ra host.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Starting...', fs: 'Published (Pod)', disk: 'Mounted (Pod)' }
+          },
+          {
+            from: 'kubelet', to: 'pod', proto: 'os',
+            short: 'Start Container',
+            title: 'Khởi chạy container với volumeMounts: /data',
+            method: 'CRI CreateContainer + Mount Namespace',
+            desc: 'kubelet truyền đường dẫn `target_path` cho container runtime (containerd/CRI-O) để map vào `/data` bên trong mount namespace của container.',
+            payload: `Container Spec:\n  mounts:\n    - source: /var/lib/kubelet/pods/5e1d.../mount\n      destination: /data\n      rw: true`,
+            tip: 'Nếu ứng dụng lỗi permission denied khi ghi /data, kiểm tra `securityContext.fsGroup` trên Pod.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running ✓', fs: 'Mapped → /data', disk: 'Mounted (Pod)' }
+          },
+          {
+            from: 'pod', to: 'host-fs', proto: 'os',
+            short: 'App Read/Write',
+            title: 'Ứng dụng đọc/ghi file bình thường tại /data',
+            method: 'POSIX open / read / write / fsync',
+            desc: 'Mọi thao tác file của ứng dụng trong container đi qua VFS & Page Cache của Linux Kernel trên worker node, hoàn toàn trong suốt với ứng dụng.',
+            payload: `app-pod:/data $ echo "hello csi" > test.txt && sync`,
+            tip: 'Dùng `df -h /data` hoặc `mount | grep /data` bên trong Pod để kiểm chứng.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running ✓', fs: 'Active R/W', disk: 'Active I/O' }
+          },
+          {
+            from: 'host-fs', to: 'storage', proto: 'storage',
+            short: 'Block I/O',
+            title: 'Kernel truyền I/O xuống Storage Backend',
+            method: 'Data Path (NVMe / iSCSI / RBD / Cloud)',
+            desc: 'Linux block layer ghi dữ liệu xuống `/dev/sdb`, truyền trực tiếp qua đường Data Path tới hệ thống lưu trữ vật lý (KHÔNG đi qua CSI Driver hay Control Plane!).',
+            payload: `Data Path (Direct):\n  Pod -> Linux VFS/ext4 -> /dev/sdb -> Storage Backend\n  (CSI Driver chỉ nằm ở Control Path, không làm nghẽn I/O)`,
+            tip: 'Đây là điểm mạnh của CSI: dù CSI Pod restart, I/O của Pod đang chạy vẫn hoạt động bình thường!',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running ✓', fs: 'Active R/W', disk: 'Data Persisted ✓' }
+          }
+        ]
+      },
+
+      {
+        id: 'expand',
+        tab: '5. Mở rộng',
+        summary: 'Resize volume online/offline: Patch PVC → ControllerExpandVolume → NodeExpandVolume',
+        seqActors: ['user', 'apiserver', 'ext-res', 'csi-ctrl', 'storage', 'kubelet', 'csi-node', 'host-fs'],
+        steps: [
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Patch PVC 20Gi',
+            title: 'Tăng dung lượng yêu cầu trên PVC',
+            method: 'PATCH PVC (10Gi → 20Gi)',
+            desc: 'Người dùng sửa `spec.resources.requests.storage` từ `10Gi` lên `20Gi`. Điều kiện bắt buộc: StorageClass phải đặt `allowVolumeExpansion: true`.',
+            payload: `kubectl patch pvc my-pvc -p \\\n  '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'`,
+            tip: 'Kubernetes hiện chỉ hỗ trợ tăng dung lượng volume (expand), không hỗ trợ thu nhỏ (shrink).',
+            state: { pvc: 'Req 20Gi / Cap 10Gi', pv: '10Gi', va: 'attached=true', pod: 'Running', fs: 'ext4 (10Gi)', disk: '10Gi' }
+          },
+          {
+            from: 'apiserver', to: 'ext-res', proto: 'k8s',
+            short: 'Watch PVC Resize',
+            title: 'external-resizer phát hiện chênh lệch dung lượng',
+            method: 'Informer: spec.storage > PV.capacity',
+            desc: 'Sidecar external-resizer phát hiện `PVC.spec (20Gi) > PV.spec.capacity (10Gi)` và chuẩn bị mở rộng ở tầng backend.',
+            payload: `Detected Resize:\n  PVC: default/my-pvc\n  Current PV: 10Gi -> Desired: 20Gi`,
+            tip: 'Nếu StorageClass không có allowVolumeExpansion: true, admission webhook sẽ chặn ngay từ bước Patch.',
+            state: { pvc: 'Resizing...', pv: '10Gi', va: 'attached=true', pod: 'Running', fs: 'ext4 (10Gi)', disk: '10Gi' }
+          },
+          {
+            from: 'ext-res', to: 'csi-ctrl', proto: 'grpc',
+            short: 'ControllerExpand',
+            title: 'Gọi gRPC ControllerExpandVolume',
+            method: 'csi.v1.Controller/ControllerExpandVolume',
+            desc: 'external-resizer gọi ControllerExpandVolume kèm volume_id và capacity_range mới (20Gi) xuống CSI Controller Driver.',
+            payload: `ControllerExpandVolumeRequest {\n  volume_id: "vol-01ab",\n  capacity_range: { required_bytes: 21474836480 }\n}`,
+            tip: 'Một số driver hỗ trợ online expansion (không cần tắt Pod), số khác yêu cầu detach trước.',
+            state: { pvc: 'Resizing...', pv: '10Gi', va: 'attached=true', pod: 'Running', fs: 'ext4 (10Gi)', disk: 'Expanding...' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Mở rộng disk',
+            title: 'Storage Backend tăng kích thước ổ đĩa',
+            method: 'Backend Modify/Resize API',
+            desc: 'Backend mở rộng block device lên 20Gi và trả về `node_expansion_required: true` nếu cần chạy thêm resize filesystem trên worker node.',
+            payload: `ControllerExpandVolumeResponse {\n  capacity_bytes: 21474836480,\n  node_expansion_required: true\n}`,
+            tip: 'Với block storage (ext4/xfs), `node_expansion_required` luôn là `true`. Với NFS/cloud FS thường là `false`.',
+            state: { pvc: 'Resizing...', pv: '10Gi', va: 'attached=true', pod: 'Running', fs: 'ext4 (10Gi)', disk: '20Gi (block)' }
+          },
+          {
+            from: 'ext-res', to: 'apiserver', proto: 'k8s',
+            short: 'FileSystemResizePending',
+            title: 'Cập nhật PV.capacity & gắn cờ chờ Node resize',
+            method: 'PATCH PV (20Gi) & PVC Condition',
+            desc: 'external-resizer cập nhật `PV.spec.capacity = 20Gi` và đặt condition `FileSystemResizePending = True` trên PVC để báo kubelet làm bước tiếp theo.',
+            payload: `PV.spec.capacity.storage: 20Gi\nPVC.status.conditions:\n  - type: FileSystemResizePending\n    status: "True"`,
+            tip: 'Nếu thấy PVC kẹt ở FileSystemResizePending, thường do Pod chưa chạy (online) hoặc cần restart Pod (offline).',
+            state: { pvc: 'FSResizePending', pv: '20Gi', va: 'attached=true', pod: 'Running', fs: 'ext4 (10Gi)', disk: '20Gi (block)' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'NodeExpandVolume',
+            title: 'kubelet gọi gRPC NodeExpandVolume trên worker-1',
+            method: 'csi.v1.Node/NodeExpandVolume',
+            desc: 'kubelet trên node đang mount volume phát hiện condition `FileSystemResizePending`, gọi NodeExpandVolume xuống CSI Node Driver.',
+            payload: `NodeExpandVolumeRequest {\n  volume_id: "vol-01ab",\n  volume_path: ".../globalmount",\n  capacity_range: { required_bytes: 21474836480 }\n}`,
+            tip: 'Lúc này filesystem vẫn tạm là 10Gi cho đến khi bước resize2fs / xfs_growfs hoàn tất.',
+            state: { pvc: 'FSResizePending', pv: '20Gi', va: 'attached=true', pod: 'Running', fs: 'Growing...', disk: '20Gi' }
+          },
+          {
+            from: 'csi-node', to: 'host-fs', proto: 'os',
+            short: 'resize2fs / growfs',
+            title: 'Mở rộng filesystem trực tiếp trên Linux Host',
+            method: 'resize2fs /dev/sdb  (hoặc xfs_growfs)',
+            desc: 'CSI Node Driver chạy lệnh hệ thống mở rộng bảng phân vùng / filesystem (ext4 dùng `resize2fs`, xfs dùng `xfs_growfs`) để hệ điều hành nhận đủ 20Gi.',
+            payload: `$ resize2fs /dev/sdb\nFilesystem at /dev/sdb is mounted on .../globalmount;\n  on-line resizing required -> new size 20Gi ✓`,
+            tip: 'Đa số filesystem hiện đại (ext4, xfs) hỗ trợ grow online mà không gây downtime cho Pod.',
+            state: { pvc: 'Finishing...', pv: '20Gi', va: 'attached=true', pod: 'Running', fs: 'ext4 (20Gi) ✓', disk: '20Gi' }
+          },
+          {
+            from: 'kubelet', to: 'apiserver', proto: 'k8s',
+            short: 'Cap = 20Gi ✓',
+            title: 'Hoàn tất: cập nhật PVC.status.capacity = 20Gi',
+            method: 'PATCH PVC status',
+            desc: 'kubelet xóa condition `FileSystemResizePending` và cập nhật `PVC.status.capacity.storage = 20Gi`. Bên trong Pod `/data` lập tức hiển thị 20Gi!',
+            payload: `PVC.status.capacity.storage: 20Gi\nPVC.status.conditions: []\nEvent: FileSystemResizeSuccessful`,
+            tip: 'Kiểm chứng bằng `kubectl get pvc my-pvc` và `kubectl exec app-pod -- df -h /data`.',
+            state: { pvc: 'Bound (20Gi) ✓', pv: 'Bound (20Gi)', va: 'attached=true', pod: 'Running ✓', fs: 'ext4 (20Gi) ✓', disk: '20Gi ✓' }
+          }
+        ]
+      },
+
+      {
+        id: 'snapshot',
+        tab: '6. Snapshot',
+        summary: 'VolumeSnapshot → snapshot-controller → external-snapshotter → CreateSnapshot',
+        seqActors: ['user', 'apiserver', 'pv-ctrl', 'ext-snap', 'csi-ctrl', 'storage'],
+        steps: [
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Apply Snapshot',
+            title: 'Tạo đối tượng VolumeSnapshot từ PVC',
+            method: 'POST VolumeSnapshot',
+            desc: 'Người dùng tạo VolumeSnapshot (API nhóm snapshot.storage.k8s.io/v1) tham chiếu `volumeSnapshotClassName` và tên PVC nguồn (`my-pvc`).',
+            payload: `kind: VolumeSnapshot\nmetadata: { name: my-snap }\nspec:\n  volumeSnapshotClassName: csi-snapclass\n  source: { persistentVolumeClaimName: my-pvc }`,
+            tip: 'Cluster cần cài trước CRD VolumeSnapshot và chạy snapshot-controller để dùng tính năng này.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'Snap Pending' }
+          },
+          {
+            from: 'pv-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'Tạo SnapContent',
+            title: 'snapshot-controller tạo VolumeSnapshotContent',
+            method: 'POST VolumeSnapshotContent',
+            desc: 'snapshot-controller (chạy trong Control Plane) kiểm tra PVC/PV nguồn và tạo object cluster-scoped `VolumeSnapshotContent` tương ứng.',
+            payload: `kind: VolumeSnapshotContent\nspec:\n  driver: ebs.csi.aws.com\n  deletionPolicy: Delete\n  source: { volumeHandle: vol-01ab }`,
+            tip: 'Cặp VolumeSnapshot ↔ VolumeSnapshotContent tương tự mô hình PVC ↔ PV!',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'SnapContent New' }
+          },
+          {
+            from: 'apiserver', to: 'ext-snap', proto: 'k8s',
+            short: 'Watch SnapContent',
+            title: 'external-snapshotter tiếp nhận yêu cầu snapshot',
+            method: 'Informer / Watch VolumeSnapshotContent',
+            desc: 'Sidecar external-snapshotter thấy VolumeSnapshotContent chưa có `snapshotHandle` và khớp driver của mình nên kích hoạt lệnh gRPC.',
+            payload: `Watch Event: VolumeSnapshotContent\nsource_volume_id: vol-01ab\nreadyToUse: false`,
+            tip: 'Nên fsfreeze hoặc flush DB trước khi chụp snapshot để đảm bảo dữ liệu nhất quán (application-consistent).',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'Snapshotting...' }
+          },
+          {
+            from: 'ext-snap', to: 'csi-ctrl', proto: 'grpc',
+            short: 'CreateSnapshot',
+            title: 'Gọi gRPC CreateSnapshot',
+            method: 'csi.v1.Controller/CreateSnapshot',
+            desc: 'external-snapshotter gọi CreateSnapshot qua Unix Socket xuống CSI Driver (Controller) kèm `source_volume_id` và `name`.',
+            payload: `CreateSnapshotRequest {\n  source_volume_id: "vol-01ab",\n  name: "snapshot-4c72a1"\n}`,
+            tip: 'Nếu backend không hỗ trợ chụp snapshot nóng, driver sẽ báo lỗi khi volume đang attach.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'Snapshotting...' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Chụp Point-in-Time',
+            title: 'Storage Backend tạo bản snapshot thực tế',
+            method: 'Backend CreateSnapshot API',
+            desc: 'Storage Backend chụp bản copy point-in-time (thường dạng copy-on-write siêu nhanh) và trả về `snapshot_id` (`snap-99xy`), `creation_time` và `ready_to_use`.',
+            payload: `CreateSnapshotResponse {\n  snapshot: {\n    snapshot_id: "snap-99xy",\n    source_volume_id: "vol-01ab",\n    ready_to_use: true\n  }\n}`,
+            tip: 'Một số cloud storage tải snapshot lên object storage nền nên `ready_to_use` có thể chuyển true sau vài phút.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'snap-99xy Ready' }
+          },
+          {
+            from: 'ext-snap', to: 'apiserver', proto: 'k8s',
+            short: 'Update SnapContent',
+            title: 'Cập nhật snapshotHandle & readyToUse',
+            method: 'PATCH VolumeSnapshotContent/status',
+            desc: 'external-snapshotter lưu `snapshotHandle: snap-99xy`, `restoreSize` và `readyToUse: true` lên VolumeSnapshotContent.',
+            payload: `VolumeSnapshotContent.status:\n  snapshotHandle: "snap-99xy"\n  restoreSize: 10Gi\n  readyToUse: true`,
+            tip: 'Kiểm tra bằng `kubectl get volumesnapshotcontent` khi debug snapshot lỗi.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'snap-99xy Ready' }
+          },
+          {
+            from: 'pv-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'ReadyToUse = true',
+            title: 'Đồng bộ VolumeSnapshot sẵn sàng khôi phục',
+            method: 'PATCH VolumeSnapshot/status',
+            desc: 'snapshot-controller đồng bộ `readyToUse: true` về VolumeSnapshot. Từ đây bạn có thể tạo PVC mới đặt `spec.dataSource: { kind: VolumeSnapshot, name: my-snap }` để restore!',
+            payload: `VolumeSnapshot.status:\n  boundVolumeSnapshotContentName: snapcontent-...\n  readyToUse: true\n  restoreSize: 10Gi`,
+            tip: 'Clone trực tiếp từ PVC đang chạy hoạt động tương tự: chỉ cần đặt dataSource trỏ tới PVC gốc trong CreateVolume.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'Snapshot Ready ✓' }
+          }
+        ]
+      },
+
+      {
+        id: 'cleanup',
+        tab: '7. Gỡ & Xóa',
+        summary: 'Teardown ngược lại: Unpublish → Unstage → Detach → Release → DeleteVolume',
+        seqActors: ['user', 'apiserver', 'kubelet', 'csi-node', 'host-fs', 'ad-ctrl', 'ext-att', 'ext-prov', 'csi-ctrl', 'storage'],
+        steps: [
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Delete Pod',
+            title: 'Xóa Pod (bắt đầu thu hồi volume)',
+            method: 'DELETE Pod/app-pod',
+            desc: 'Người dùng xóa Pod hoặc scale Deployment về 0. Container dừng hẳn trước khi kubelet bắt đầu tháo các điểm mount.',
+            payload: `kubectl delete pod app-pod\n# Container terminated -> kubelet bắt đầu TearDown`,
+            tip: 'Nếu PVC vẫn còn, dữ liệu vẫn nguyên vẹn — khi Pod mới chạy ở node khác, hệ thống sẽ detach và gắn sang node mới.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Terminating', fs: 'Published', disk: 'Attached' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'NodeUnpublish',
+            title: 'Gọi gRPC NodeUnpublishVolume',
+            method: 'csi.v1.Node/NodeUnpublishVolume',
+            desc: 'kubelet gọi NodeUnpublishVolume yêu cầu gỡ bind-mount tại đường dẫn volume riêng của Pod vừa dừng.',
+            payload: `NodeUnpublishVolumeRequest {\n  volume_id: "vol-01ab",\n  target_path: "/var/lib/kubelet/pods/5e1d.../mount"\n}`,
+            tip: 'Luồng gỡ luôn diễn ra theo thứ tự NGƯỢC LẠI với luồng gắn: Unpublish → Unstage → Unpublish(Controller) → Delete.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Unmounting...', fs: 'Unpublishing', disk: 'Attached' }
+          },
+          {
+            from: 'csi-node', to: 'host-fs', proto: 'os',
+            short: 'umount Pod path',
+            title: 'Unmount thư mục target của Pod',
+            method: 'umount target_path',
+            desc: 'CSI Node Driver chạy syscall `umount` lên target_path và xóa thư mục mount của Pod trên worker node.',
+            payload: `$ umount /var/lib/kubelet/pods/5e1d.../mount\n# Nếu còn Pod khác trên node dùng chung volume, dừng tại đây!`,
+            tip: 'Lỗi "target is busy" xảy ra nếu vẫn còn tiến trình giữ file descriptor mở trên mount path.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Unmounted', fs: 'globalmount only', disk: 'Attached' }
+          },
+          {
+            from: 'kubelet', to: 'csi-node', proto: 'grpc',
+            short: 'NodeUnstage',
+            title: 'Gọi gRPC NodeUnstageVolume',
+            method: 'csi.v1.Node/NodeUnstageVolume',
+            desc: 'Khi không còn Pod nào trên worker-1 tham chiếu vol-01ab nữa, kubelet gọi NodeUnstageVolume để tháo global staging path.',
+            payload: `NodeUnstageVolumeRequest {\n  volume_id: "vol-01ab",\n  staging_target_path: ".../globalmount"\n}`,
+            tip: 'Sau bước này kubelet cập nhật node.status.volumesInUse để báo cho AD Controller biết đã tháo xong.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Deleted', fs: 'Unstaging...', disk: 'Attached' }
+          },
+          {
+            from: 'csi-node', to: 'host-fs', proto: 'os',
+            short: 'umount globalmount',
+            title: 'Flush cache & unmount globalmount',
+            method: 'sync && umount globalmount',
+            desc: 'Linux Kernel đẩy toàn bộ page cache còn lại xuống ổ đĩa và tháo thiết bị `/dev/sdb` khỏi `globalmount` để sẵn sàng detach an toàn.',
+            payload: `$ umount /var/lib/kubelet/plugins/.../globalmount`,
+            tip: 'Cẩn trọng: không bao giờ force-detach trên cloud khi globalmount chưa umount xong vì dễ gây lỗi filesystem.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Deleted', fs: 'Clean (unmounted)', disk: 'Attached' }
+          },
+          {
+            from: 'ad-ctrl', to: 'apiserver', proto: 'k8s',
+            short: 'Xóa VA',
+            title: 'AD Controller xóa VolumeAttachment',
+            method: 'DELETE VolumeAttachment',
+            desc: 'Thấy Pod đã biến mất và volume không còn nằm trong `volumesInUse` của node, AD Controller xóa object VolumeAttachment.',
+            payload: `DELETE VolumeAttachment/csi-9e4a...\n(Gắn finalizer csi-attacher để chờ detach thật)`,
+            tip: 'Finalizer ngăn object VolumeAttachment biến mất trước khi đĩa thực sự được detach khỏi backend.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Terminating', pod: 'Deleted', fs: 'Clean', disk: 'Detaching...' }
+          },
+          {
+            from: 'ext-att', to: 'csi-ctrl', proto: 'grpc',
+            short: 'ControllerUnpublish',
+            title: 'Gọi gRPC ControllerUnpublishVolume',
+            method: 'csi.v1.Controller/ControllerUnpublishVolume',
+            desc: 'external-attacher thấy deletionTimestamp trên VolumeAttachment nên gọi ControllerUnpublishVolume xuống CSI Driver (Controller).',
+            payload: `ControllerUnpublishVolumeRequest {\n  volume_id: "vol-01ab",\n  node_id: "i-0a1b2c3d"\n}`,
+            tip: 'Khi detach xong, external-attacher gỡ finalizer và VolumeAttachment bị xóa hoàn toàn.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Detaching...', pod: 'Deleted', fs: 'Clean', disk: 'Detaching...' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Detach disk',
+            title: 'Tháo ổ đĩa khỏi worker-1 trên Backend',
+            method: 'Backend Detach API',
+            desc: 'Storage Backend ngắt kết nối block device `/dev/sdb` khỏi máy chủ worker-1. Lúc này ổ đĩa ở trạng thái available và sẵn sàng gắn sang node khác.',
+            payload: `Detach Success: vol-01ab removed from worker-1\nVolumeAttachment deleted ✓`,
+            tip: 'Nếu node worker-1 chết hẳn (NotReady > 6 phút), Kubernetes có cơ chế force-detach / Non-Graceful Node Shutdown.',
+            state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Deleted ✓', pod: 'Deleted', fs: 'Clean', disk: 'Detached (safe)' }
+          },
+          {
+            from: 'user', to: 'apiserver', proto: 'k8s',
+            short: 'Delete PVC',
+            title: 'Xóa PVC → PV chuyển Released',
+            method: 'DELETE PersistentVolumeClaim',
+            desc: 'Người dùng xóa PVC. PV Controller thấy không còn claim, chuyển PV sang trạng thái `Released` (có bảo vệ bởi finalizer `pv-protection` nếu Pod còn dùng).',
+            payload: `kubectl delete pvc my-pvc\nPV status: Released\nReclaimPolicy: Delete`,
+            tip: 'Nếu ReclaimPolicy là `Retain`, quy trình DỪNG TẠI ĐÂY và ổ đĩa thật cùng dữ liệu vẫn được giữ an toàn!',
+            state: { pvc: 'Deleted', pv: 'Released', va: 'Deleted', pod: 'Deleted', fs: 'Clean', disk: 'Detached' }
+          },
+          {
+            from: 'ext-prov', to: 'csi-ctrl', proto: 'grpc',
+            short: 'DeleteVolume',
+            title: 'external-provisioner gọi DeleteVolume',
+            method: 'csi.v1.Controller/DeleteVolume',
+            desc: 'Với `reclaimPolicy: Delete`, external-provisioner gọi gRPC DeleteVolume xuống CSI Controller Driver để xóa volume thực tế.',
+            payload: `DeleteVolumeRequest {\n  volume_id: "vol-01ab"\n}`,
+            tip: 'Lưu ý: Kubernetes không cho phép xóa volume khi PVC vẫn đang được một Pod tham chiếu (pvc-protection).',
+            state: { pvc: 'Deleted', pv: 'Deleting...', va: 'Deleted', pod: 'Deleted', fs: 'Clean', disk: 'Deleting...' }
+          },
+          {
+            from: 'csi-ctrl', to: 'storage', proto: 'storage',
+            short: 'Xóa hẳn ổ đĩa',
+            title: 'Backend xóa dữ liệu & gỡ đối tượng PV',
+            method: 'Backend Delete API → DELETE PV',
+            desc: 'Storage Backend xóa vĩnh viễn volume `vol-01ab`. Sau khi nhận phản hồi OK, external-provisioner xóa luôn object PV trên kube-apiserver.',
+            payload: `Backend: Volume vol-01ab deleted permanently\nK8s: PV pvc-8f3c12a0 removed ✓`,
+            tip: 'Toàn bộ tài nguyên đã được giải phóng sạch sẽ — tránh rò rỉ disk tốn chi phí cloud!',
+            state: { pvc: 'Deleted ✓', pv: 'Deleted ✓', va: 'Deleted ✓', pod: 'Deleted ✓', fs: 'Clean ✓', disk: 'Deleted ✓' }
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 5. STATE MANAGEMENT
+    // =========================================================================
+    let currentFlowId = 'all';
+    let currentStepIdx = 0;
+    let selectedNodeId = 'csi-ctrl';
+    let viewMode = 'arch'; // 'arch' | 'seq'
+    let isPlaying = true;
+    let speed = 1;
+    let isLooping = false;
+    let packetAnimId = null;
+    let autoTimerId = null;
+
+    const BASE_STEP_MS = 3200;
+
+    function getFlow() {
+      return FLOWS.find(f => f.id === currentFlowId) || FLOWS[0];
+    }
+
+    function getStep() {
+      const f = getFlow();
+      return f.steps[Math.min(currentStepIdx, f.steps.length - 1)];
+    }
+
+    // =========================================================================
+    // 6. SVG RENDERING HELPERS
+    // =========================================================================
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function initStaticSvg() {
+      // Base edges
+      const baseLayer = document.getElementById('edges-base-layer');
+      baseLayer.innerHTML = '';
+      for (const edge of BASE_EDGES) {
+        const path = svgEl('path', {
+          id: `base-edge-${edge.id}`,
+          d: edge.d,
+          class: 'edge-base',
+          stroke: 'var(--border)',
+          'stroke-width': '1.6',
+          'stroke-opacity': '0.55',
+          'marker-end': 'url(#arrow-muted)'
+        });
+        if (edge.both) {
+          path.setAttribute('marker-start', 'url(#arrow-muted)');
+        }
+        baseLayer.appendChild(path);
+      }
+
+      // Nodes
+      const nodesLayer = document.getElementById('nodes-layer');
+      nodesLayer.innerHTML = '';
+      for (const n of NODES) {
+        const g = svgEl('g', {
+          id: `node-${n.id}`,
+          class: 'node-group',
+          role: 'button',
+          tabindex: '0',
+          'aria-label': n.title
+        });
+
+        // Pulse ring behind active node
+        const pulse = svgEl('rect', {
+          id: `node-pulse-${n.id}`,
+          x: n.x - 4, y: n.y - 4, width: n.w + 8, height: n.h + 8, rx: 13,
+          fill: 'none',
+          stroke: 'var(--primary)',
+          'stroke-width': '2.5',
+          opacity: '0',
+          class: ''
+        });
+        g.appendChild(pulse);
+
+        // Main card rect
+        const rect = svgEl('rect', {
+          id: `node-rect-${n.id}`,
+          x: n.x, y: n.y, width: n.w, height: n.h, rx: 10,
+          fill: 'var(--card)',
+          stroke: 'var(--border)',
+          'stroke-width': '1.5',
+          class: 'node-box'
+        });
+        g.appendChild(rect);
+
+        // Top color bar accent (small, clean)
+        const bar = svgEl('rect', {
+          id: `node-bar-${n.id}`,
+          x: n.x + 12, y: n.y, width: n.w - 24, height: 3, rx: 1.5,
+          fill: 'var(--border)',
+          opacity: '0.6'
+        });
+        g.appendChild(bar);
+
+        // Title (min 12px!)
+        const isWide = n.w >= 260;
+        const title = svgEl('text', {
+          x: n.x + n.w / 2,
+          y: n.y + (n.h <= 60 ? 25 : 31),
+          'text-anchor': 'middle',
+          'font-size': isWide ? '13.5' : (n.w < 130 ? '12' : '13'),
+          'font-weight': '700',
+          fill: 'var(--foreground)'
+        });
+        title.textContent = n.title;
+        g.appendChild(title);
+
+        // Subtitle (min 12px!)
+        const sub = svgEl('text', {
+          x: n.x + n.w / 2,
+          y: n.y + (n.h <= 60 ? 44 : 52),
+          'text-anchor': 'middle',
+          'font-size': '12',
+          fill: 'var(--muted-foreground)'
+        });
+        sub.textContent = n.sub;
+        g.appendChild(sub);
+
+        g.addEventListener('click', () => {
+          selectedNodeId = n.id;
+          renderInspector();
+          highlightNodesAndEdges();
+        });
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectedNodeId = n.id;
+            renderInspector();
+            highlightNodesAndEdges();
+          }
+        });
+
+        nodesLayer.appendChild(g);
+      }
+    }
+
+    function getPathDef(from, to) {
+      const key = `${from}->${to}`;
+      if (PATH_DEFS[key]) return PATH_DEFS[key];
+      const a = NODE_MAP[from];
+      const b = NODE_MAP[to];
+      const x1 = a.x + a.w / 2, y1 = a.y + a.h / 2;
+      const x2 = b.x + b.w / 2, y2 = b.y + b.h / 2;
+      return { d: `M ${x1} ${y1} L ${x2} ${y2}`, lp: [(x1 + x2) / 2, (y1 + y2) / 2] };
+    }
+
+    function highlightNodesAndEdges() {
+      const flow = getFlow();
+      const step = getStep();
+      const pStyle = PROTO[step.proto];
+
+      // Determine visited nodes up to currentStepIdx
+      const visited = new Set();
+      for (let i = 0; i <= currentStepIdx; i++) {
+        visited.add(flow.steps[i].from);
+        visited.add(flow.steps[i].to);
+      }
+
+      for (const n of NODES) {
+        const g = document.getElementById(`node-${n.id}`);
+        const rect = document.getElementById(`node-rect-${n.id}`);
+        const bar = document.getElementById(`node-bar-${n.id}`);
+        const pulse = document.getElementById(`node-pulse-${n.id}`);
+
+        const isSource = n.id === step.from;
+        const isTarget = n.id === step.to;
+        const isSelected = n.id === selectedNodeId;
+        const isVisited = visited.has(n.id);
+
+        if (isSource || isTarget) {
+          g.style.opacity = '1';
+          rect.setAttribute('stroke', pStyle.color);
+          rect.setAttribute('stroke-width', '2.5');
+          bar.setAttribute('fill', pStyle.color);
+          bar.setAttribute('opacity', '1');
+          pulse.setAttribute('stroke', pStyle.color);
+          pulse.setAttribute('opacity', '0.75');
+          pulse.classList.add('node-pulse');
+        } else if (isSelected) {
+          g.style.opacity = '1';
+          rect.setAttribute('stroke', 'var(--primary)');
+          rect.setAttribute('stroke-width', '2');
+          bar.setAttribute('fill', 'var(--primary)');
+          bar.setAttribute('opacity', '0.9');
+          pulse.setAttribute('opacity', '0');
+          pulse.classList.remove('node-pulse');
+        } else if (isVisited) {
+          g.style.opacity = '0.9';
+          rect.setAttribute('stroke', 'var(--border)');
+          rect.setAttribute('stroke-width', '1.8');
+          bar.setAttribute('fill', 'var(--primary)');
+          bar.setAttribute('opacity', '0.45');
+          pulse.setAttribute('opacity', '0');
+          pulse.classList.remove('node-pulse');
+        } else {
+          g.style.opacity = '0.42';
+          rect.setAttribute('stroke', 'var(--border)');
+          rect.setAttribute('stroke-width', '1.3');
+          bar.setAttribute('fill', 'var(--border)');
+          bar.setAttribute('opacity', '0.4');
+          pulse.setAttribute('opacity', '0');
+          pulse.classList.remove('node-pulse');
+        }
+      }
+    }
+
+    function animateActiveEdge() {
+      if (packetAnimId) {
+        cancelAnimationFrame(packetAnimId);
+        packetAnimId = null;
+      }
+
+      const activeLayer = document.getElementById('edge-active-layer');
+      const labelLayer = document.getElementById('edge-label-layer');
+      activeLayer.innerHTML = '';
+      labelLayer.innerHTML = '';
+
+      const step = getStep();
+      const pStyle = PROTO[step.proto];
+      const def = getPathDef(step.from, step.to);
+
+      // Soft glow underlay
+      const glowPath = svgEl('path', {
+        d: def.d,
+        fill: 'none',
+        stroke: pStyle.color,
+        'stroke-width': '7',
+        'stroke-opacity': '0.18',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      });
+      activeLayer.appendChild(glowPath);
+
+      // Animated dashed active path
+      const dashPath = svgEl('path', {
+        d: def.d,
+        fill: 'none',
+        stroke: pStyle.color,
+        'stroke-width': '3',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        class: 'edge-active-dash',
+        'marker-end': pStyle.marker
+      });
+      activeLayer.appendChild(dashPath);
+
+      // Packet dot
+      const packet = svgEl('circle', {
+        r: '6.5',
+        fill: pStyle.color,
+        stroke: 'var(--card)',
+        'stroke-width': '2',
+        filter: 'url(#packet-glow)'
+      });
+      activeLayer.appendChild(packet);
+
+      // Floating pill label
+      const labelText = `${step.short}`;
+      const pillGroup = svgEl('g', {});
+      const pillRect = svgEl('rect', {
+        rx: '10',
+        ry: '10',
+        height: '24',
+        fill: 'var(--card)',
+        stroke: pStyle.color,
+        'stroke-width': '1.8'
+      });
+      const pillTxt = svgEl('text', {
+        'text-anchor': 'middle',
+        'font-size': '12',
+        'font-weight': '700',
+        fill: 'var(--foreground)'
+      });
+      pillTxt.textContent = labelText;
+      pillGroup.appendChild(pillRect);
+      pillGroup.appendChild(pillTxt);
+      labelLayer.appendChild(pillGroup);
+
+      // Measure label width dynamically
+      let textW = labelText.length * 7.2 + 20;
+      try {
+        const bb = pillTxt.getBBox();
+        if (bb && bb.width > 0) textW = bb.width + 20;
+      } catch (_) {}
+      const lx = Math.max(textW / 2 + 10, Math.min(1190 - textW / 2, def.lp[0]));
+      const ly = Math.max(18, Math.min(640, def.lp[1]));
+      pillRect.setAttribute('x', lx - textW / 2);
+      pillRect.setAttribute('y', ly - 12);
+      pillRect.setAttribute('width', textW);
+      pillTxt.setAttribute('x', lx);
+      pillTxt.setAttribute('y', ly + 4);
+
+      // Animate packet repeatedly along the path
+      const totalLen = dashPath.getTotalLength();
+      const travelMs = Math.max(700, 1500 / speed);
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = (now - startTime) % travelMs;
+        const t = elapsed / travelMs;
+        // Ease in-out cubic for smooth feel
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const pt = dashPath.getPointAtLength(totalLen * eased);
+        packet.setAttribute('cx', pt.x);
+        packet.setAttribute('cy', pt.y);
+        packetAnimId = requestAnimationFrame(tick);
+      }
+      packetAnimId = requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 7. SEQUENCE DIAGRAM VIEW (synced with same flow & step!)
+    // =========================================================================
+    function renderSequenceDiagram() {
+      const flow = getFlow();
+      const actors = flow.seqActors;
+      const colW = Math.max(92, Math.floor(960 / actors.length));
+      const padX = 20;
+      const svgW = padX * 2 + actors.length * colW;
+      const rowH = 54;
+      const headerH = 54;
+      const svgH = headerH + flow.steps.length * rowH + 28;
+
+      const idxOf = id => actors.indexOf(id);
+      const xOf = id => padX + idxOf(id) * colW + colW / 2;
+
+      let html = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto block select-none">`;
+      html += `<defs>
+        <marker id="sq-k8s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5L9 5L0 8.5z" fill="var(--chart-1)"/></marker>
+        <marker id="sq-grpc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5L9 5L0 8.5z" fill="var(--chart-2)"/></marker>
+        <marker id="sq-storage" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5L9 5L0 8.5z" fill="var(--chart-3)"/></marker>
+        <marker id="sq-os" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5L9 5L0 8.5z" fill="var(--chart-4)"/></marker>
+        <marker id="sq-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1.5L9 5L0 8.5z" fill="var(--border)"/></marker>
+      </defs>`;
+
+      // User & Control Plane short labels for sequence headers
+      const SHORT_LABEL = {
+        user: 'User',
+        apiserver: 'API Server',
+        scheduler: 'Scheduler',
+        'pv-ctrl': 'PV / Snap',
+        'ad-ctrl': 'AD Ctrl',
+        'ext-prov': 'ext-prov',
+        'ext-att': 'ext-att',
+        'ext-res': 'ext-res',
+        'ext-snap': 'ext-snap',
+        'csi-ctrl': 'CSI-Ctrl',
+        kubelet: 'kubelet',
+        registrar: 'registrar',
+        pod: 'Pod',
+        'csi-node': 'CSI-Node',
+        'host-fs': 'Host FS',
+        storage: 'Storage'
+      };
+
+      // Lifelines & actor headers
+      for (const aId of actors) {
+        const cx = xOf(aId);
+        const label = SHORT_LABEL[aId] || aId;
+        html += `<line x1="${cx}" y1="${headerH - 8}" x2="${cx}" y2="${svgH - 12}" stroke="var(--border)" stroke-dasharray="4 4" stroke-width="1.2" />`;
+        html += `<rect x="${cx - colW / 2 + 5}" y="8" width="${colW - 10}" height="36" rx="7" fill="var(--background)" stroke="var(--border)" stroke-width="1.3" />`;
+        html += `<text x="${cx}" y="30" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${label}</text>`;
+      }
+
+      // Steps
+      flow.steps.forEach((st, i) => {
+        const y = headerH + i * rowH + 28;
+        const isActive = i === currentStepIdx;
+        const isPast = i < currentStepIdx;
+        const x1 = xOf(st.from);
+        const x2 = xOf(st.to);
+        const pStyle = PROTO[st.proto];
+        const strokeColor = isActive ? pStyle.color : (isPast ? pStyle.color : 'var(--border)');
+        const op = isActive ? 1 : (isPast ? 0.65 : 0.35);
+        const marker = isActive || isPast ? `url(#sq-${st.proto})` : 'url(#sq-muted)';
+
+        if (isActive) {
+          html += `<rect x="6" y="${y - 24}" width="${svgW - 12}" height="${rowH - 4}" rx="8" fill="${pStyle.badgeBg}" stroke="${pStyle.color}" stroke-width="1.2" />`;
+        }
+
+        html += `<g class="cursor-pointer seq-step-row" data-step="${i}" opacity="${op}">`;
+        html += `<rect x="6" y="${y - 24}" width="${svgW - 12}" height="${rowH - 4}" fill="transparent" />`;
+        html += `<line x1="${x1}" y1="${y + 4}" x2="${x2}" y2="${y + 4}" stroke="${strokeColor}" stroke-width="${isActive ? 2.8 : 1.7}" ${isActive ? 'class="edge-active-dash"' : ''} marker-end="${marker}" />`;
+        const midX = (x1 + x2) / 2;
+        const lbl = `${i + 1}. ${st.short}`;
+        const bw = Math.max(82, lbl.length * 7.2 + 14);
+        html += `<rect x="${midX - bw / 2}" y="${y - 17}" width="${bw}" height="19" rx="5" fill="var(--card)" stroke="${isActive ? pStyle.color : 'var(--border)'}" stroke-width="${isActive ? 1.4 : 0.9}" />`;
+        html += `<text x="${midX}" y="${y - 3.5}" text-anchor="middle" font-size="12" font-weight="${isActive ? 700 : 500}" fill="var(--foreground)">${lbl}</text>`;
+        html += `</g>`;
+      });
+
+      html += `</svg>`;
+      const container = document.getElementById('seq-content');
+      container.innerHTML = html;
+
+      container.querySelectorAll('.seq-step-row').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = Number(el.getAttribute('data-step'));
+          jumpToStep(idx, false);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. UI RENDERING
+    // =========================================================================
+    function renderFlowTabs() {
+      const wrap = document.getElementById('flow-tabs');
+      wrap.innerHTML = '';
+      for (const f of FLOWS) {
+        const active = f.id === currentFlowId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = f.tab;
+        btn.className = `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'
+        }`;
+        btn.addEventListener('click', () => {
+          currentFlowId = f.id;
+          currentStepIdx = 0;
+          selectedNodeId = f.steps[0].to;
+          isPlaying = true;
+          renderAll();
+          scheduleNext();
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function renderStepProgress() {
+      const flow = getFlow();
+      const wrap = document.getElementById('step-progress');
+      wrap.innerHTML = '';
+
+      flow.steps.forEach((st, i) => {
+        const active = i === currentStepIdx;
+        const done = i < currentStepIdx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const pStyle = PROTO[st.proto];
+        btn.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs whitespace-nowrap border transition-colors ${
+          active
+            ? 'font-bold text-[var(--foreground)] bg-[var(--background)]'
+            : done
+              ? 'text-[var(--foreground)] border-[var(--border)] bg-[var(--background)] opacity-85'
+              : 'text-[var(--muted-foreground)] border-[var(--border)] bg-transparent opacity-65 hover:opacity-100'
+        }`;
+        if (active) {
+          btn.style.borderColor = pStyle.color;
+          btn.style.boxShadow = `inset 0 0 0 1px ${pStyle.color}`;
+        }
+        btn.innerHTML = `<span class="badge-dot" style="background:${active || done ? pStyle.color : 'var(--border)'}"></span><span>${i + 1}. ${st.short}</span>`;
+        btn.addEventListener('click', () => jumpToStep(i, false));
+        wrap.appendChild(btn);
+      });
+
+      document.getElementById('step-counter').textContent = `Bước ${currentStepIdx + 1} / ${flow.steps.length}`;
+      document.getElementById('flow-summary-badge').textContent = flow.summary;
+
+      // Auto-scroll active pill into view horizontally
+      const activeEl = wrap.children[currentStepIdx];
+      if (activeEl && activeEl.scrollIntoView) {
+        activeEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+    }
+
+    function renderStepDetail() {
+      const step = getStep();
+      const pStyle = PROTO[step.proto];
+
+      document.getElementById('detail-step-num').textContent = `Bước ${currentStepIdx + 1}`;
+      const pb = document.getElementById('detail-proto-badge');
+      pb.textContent = pStyle.label;
+      pb.style.borderColor = pStyle.color;
+      pb.style.background = pStyle.badgeBg;
+
+      document.getElementById('detail-title').textContent = step.title;
+      document.getElementById('detail-from').textContent = NODE_MAP[step.from]?.title || step.from;
+      document.getElementById('detail-to').textContent = NODE_MAP[step.to]?.title || step.to;
+      document.getElementById('detail-arrow').style.color = pStyle.color;
+      document.getElementById('detail-method').textContent = step.method;
+      document.getElementById('detail-desc').textContent = step.desc;
+      document.getElementById('detail-payload').textContent = step.payload;
+      document.getElementById('detail-tip').textContent = step.tip;
+    }
+
+    function renderObjectStates() {
+      const step = getStep();
+      const items = [
+        { k: 'PVC', v: step.state.pvc },
+        { k: 'PV', v: step.state.pv },
+        { k: 'VolumeAttachment', v: step.state.va },
+        { k: 'Pod', v: step.state.pod },
+        { k: 'Host FS / Mount', v: step.state.fs },
+        { k: 'Storage Disk', v: step.state.disk }
+      ];
+      document.getElementById('state-step-hint').textContent = `Sau bước ${currentStepIdx + 1}`;
+      const grid = document.getElementById('object-states');
+      grid.innerHTML = items.map(it => {
+        const isGood = it.v.includes('✓') || it.v.includes('Bound') || it.v.includes('true') || it.v.includes('Running');
+        const isWarn = it.v.includes('Pending') || it.v.includes('...') || it.v.includes('Creating') || it.v.includes('Terminating');
+        const dotColor = isGood ? 'var(--success)' : (isWarn ? 'var(--warning)' : 'var(--border)');
+        return `
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 min-w-0">
+            <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] font-medium">
+              <span class="badge-dot" style="background:${dotColor}"></span>
+              <span class="truncate">${it.k}</span>
+            </div>
+            <div class="text-xs font-semibold text-[var(--foreground)] mt-1 truncate" title="${it.v}">${it.v}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderInspector() {
+      const n = NODE_MAP[selectedNodeId] || NODE_MAP['csi-ctrl'];
+      document.getElementById('comp-name').textContent = n.title;
+      document.getElementById('comp-kind').textContent = n.kind;
+      document.getElementById('comp-zone').textContent = n.zone;
+      document.getElementById('comp-desc').textContent = n.desc;
+      document.getElementById('comp-endpoint').textContent = n.endpoint;
+      document.getElementById('comp-csi-role').textContent = n.csiRole;
+      document.getElementById('comp-cmd').textContent = n.cmd;
+    }
+
+    function renderPlaybackBtn() {
+      const btn = document.getElementById('btn-play');
+      btn.textContent = isPlaying ? '⏸ Tạm dừng' : '▶ Phát tiếp';
+    }
+
+    function renderViewMode() {
+      const archBtn = document.getElementById('view-arch-btn');
+      const seqBtn = document.getElementById('view-seq-btn');
+      const archPanel = document.getElementById('arch-panel');
+      const seqPanel = document.getElementById('seq-panel');
+
+      if (viewMode === 'arch') {
+        archBtn.className = 'px-3 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors';
+        seqBtn.className = 'px-3 py-1.5 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+        archPanel.classList.remove('hidden');
+        seqPanel.classList.add('hidden');
+      } else {
+        seqBtn.className = 'px-3 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors';
+        archBtn.className = 'px-3 py-1.5 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+        seqPanel.classList.remove('hidden');
+        archPanel.classList.add('hidden');
+        renderSequenceDiagram();
+      }
+    }
+
+    function renderAll() {
+      const step = getStep();
+      selectedNodeId = step.to;
+      renderFlowTabs();
+      renderStepProgress();
+      renderStepDetail();
+      renderObjectStates();
+      renderInspector();
+      renderPlaybackBtn();
+      highlightNodesAndEdges();
+      animateActiveEdge();
+      if (viewMode === 'seq') renderSequenceDiagram();
+    }
+
+    // =========================================================================
+    // 9. PLAYBACK CONTROLS
+    // =========================================================================
+    function clearAutoTimer() {
+      if (autoTimerId) {
+        clearTimeout(autoTimerId);
+        autoTimerId = null;
+      }
+    }
+
+    function scheduleNext() {
+      clearAutoTimer();
+      if (!isPlaying) return;
+      const delay = Math.round(BASE_STEP_MS / speed);
+      autoTimerId = setTimeout(() => {
+        const flow = getFlow();
+        if (currentStepIdx < flow.steps.length - 1) {
+          currentStepIdx++;
+          renderAll();
+          scheduleNext();
+        } else if (isLooping) {
+          currentStepIdx = 0;
+          renderAll();
+          scheduleNext();
+        } else {
+          isPlaying = false;
+          renderPlaybackBtn();
+        }
+      }, delay);
+    }
+
+    function jumpToStep(idx, keepPlaying = isPlaying) {
+      const flow = getFlow();
+      currentStepIdx = Math.max(0, Math.min(flow.steps.length - 1, idx));
+      isPlaying = keepPlaying;
+      renderAll();
+      scheduleNext();
+    }
+
+    // Event bindings
+    document.getElementById('btn-play').addEventListener('click', () => {
+      const flow = getFlow();
+      if (!isPlaying && currentStepIdx === flow.steps.length - 1) {
+        currentStepIdx = 0;
+      }
+      isPlaying = !isPlaying;
+      renderAll();
+      scheduleNext();
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      jumpToStep(currentStepIdx - 1, false);
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      const flow = getFlow();
+      if (currentStepIdx < flow.steps.length - 1) {
+        jumpToStep(currentStepIdx + 1, false);
+      }
+    });
+
+    document.getElementById('btn-replay').addEventListener('click', () => {
+      currentStepIdx = 0;
+      isPlaying = true;
+      renderAll();
+      scheduleNext();
+    });
+
+    document.getElementById('speed-select').addEventListener('change', (e) => {
+      speed = parseFloat(e.target.value) || 1;
+      animateActiveEdge();
+      if (isPlaying) scheduleNext();
+    });
+
+    document.getElementById('loop-toggle').addEventListener('change', (e) => {
+      isLooping = e.target.checked;
+    });
+
+    document.getElementById('view-arch-btn').addEventListener('click', () => {
+      viewMode = 'arch';
+      renderViewMode();
+    });
+
+    document.getElementById('view-seq-btn').addEventListener('click', () => {
+      viewMode = 'seq';
+      renderViewMode();
+    });
+
+    // Keyboard shortcuts (active in Part 2: flows)
+    window.addEventListener('keydown', (e) => {
+      if (activePart !== 'flows') return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        jumpToStep(currentStepIdx + 1, false);
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        jumpToStep(currentStepIdx - 1, false);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        document.getElementById('btn-play').click();
+      } else if (e.key === 'r' || e.key === 'R') {
+        document.getElementById('btn-replay').click();
+      }
+    });
+
+    // Live theme change sync
+    window.addEventListener('themechange', () => {
+      highlightNodesAndEdges();
+      animateActiveEdge();
+      if (viewMode === 'seq') renderSequenceDiagram();
+    });
+
+    // =========================================================================
+    // 10. PART 1 DATA & INTERACTIVE RENDERERS (Official K8s / kubernetes-csi)
+    // =========================================================================
+    const API_OBJECTS = [
+      { kind: 'StorageClass', group: 'storage.k8s.io/v1', scope: 'Cluster', owner: 'Cluster Admin', role: 'Khuôn mẫu cấp phát động: chỉ định provisioner (tên CSI driver), parameters, reclaimPolicy, allowVolumeExpansion, volumeBindingMode.' },
+      { kind: 'PersistentVolumeClaim (PVC)', group: 'core (v1)', scope: 'Namespaced', owner: 'User / App', role: 'Yêu cầu lưu trữ từ ứng dụng (dung lượng, accessModes, volumeMode, storageClassName). Pod chỉ mount PVC, không gọi thẳng disk.' },
+      { kind: 'PersistentVolume (PV)', group: 'core (v1)', scope: 'Cluster', owner: 'Admin / ext-provisioner', role: 'Đại diện cho 1 volume lưu trữ thực tế trong cluster (chứa spec.csi.driver, volumeHandle, fsType, nodeAffinity, reclaimPolicy).' },
+      { kind: 'VolumeAttachment', group: 'storage.k8s.io/v1', scope: 'Cluster', owner: 'AD Ctrl / ext-attacher', role: 'Ghi nhận ý định gắn/tháo 1 PV vào 1 Node. external-attacher cập nhật status.attached = true/false.' },
+      { kind: 'CSIDriver', group: 'storage.k8s.io/v1', scope: 'Cluster', owner: 'Driver Installer', role: 'Tùy biến hành vi K8s với driver: attachRequired, podInfoOnMount, fsGroupPolicy, volumeLifecycleModes (Persistent/Ephemeral).' },
+      { kind: 'CSINode', group: 'storage.k8s.io/v1', scope: 'Cluster', owner: 'kubelet (auto)', role: 'Lưu danh sách CSI driver đã đăng ký trên từng Node, kèm nodeID, topologyKeys và allocatable.count (max volumes).' },
+      { kind: 'CSIStorageCapacity', group: 'storage.k8s.io/v1', scope: 'Namespaced', owner: 'ext-provisioner', role: 'Công bố dung lượng còn trống theo topology segment để kube-scheduler lập lịch nhận thức dung lượng (capacity-aware).' },
+      { kind: 'VolumeSnapshot', group: 'snapshot.storage.k8s.io/v1', scope: 'Namespaced', owner: 'User / App', role: 'Yêu cầu chụp snapshot point-in-time của một PVC (tương tự vai trò của PVC đối với PV).' },
+      { kind: 'VolumeSnapshotContent', group: 'snapshot.storage.k8s.io/v1', scope: 'Cluster', owner: 'snapshot-controller', role: 'Đại diện bản snapshot thực tế trên storage backend (chứa snapshotHandle, restoreSize, readyToUse).' },
+      { kind: 'VolumeSnapshotClass', group: 'snapshot.storage.k8s.io/v1', scope: 'Cluster', owner: 'Cluster Admin', role: 'Cấu hình driver snapshot, tham số backend và deletionPolicy (Delete / Retain).' }
+    ];
+
+    const PVPVC_SECTIONS = {
+      lifecycle: {
+        label: 'Vòng đời & Phases',
+        html: `
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+                <div class="font-bold text-[var(--chart-1)] mb-1">1. Provisioning</div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed"><strong>Static:</strong> Admin tự tạo PV sẵn.<br/><strong>Dynamic:</strong> Tạo PVC trỏ StorageClass → <code class="font-mono text-[var(--code-foreground)]">external-provisioner</code> gọi <code class="font-mono text-[var(--code-foreground)]">CreateVolume</code> và tự tạo PV.</p>
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+                <div class="font-bold text-[var(--chart-2)] mb-1">2. Binding</div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed">Vòng lặp của PV Controller ghép nối <strong>1-1</strong> giữa PVC và PV phù hợp (dung lượng, accessModes, storageClass) rồi gắn tham chiếu hai chiều.</p>
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+                <div class="font-bold text-[var(--chart-4)] mb-1">3. Using</div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed">Pod khai báo PVC làm volume. Có finalizer <code class="font-mono text-[var(--code-foreground)]">pvc-protection</code> ngăn xóa PVC/PV khi vẫn đang có Pod sử dụng.</p>
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+                <div class="font-bold text-[var(--chart-3)] mb-1">4. Reclaiming</div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed">Khi xóa PVC, K8s xử lý PV và dữ liệu theo <code class="font-mono text-[var(--code-foreground)]">persistentVolumeReclaimPolicy</code>: Delete, Retain hoặc Recycle.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+                <div class="font-bold text-[var(--foreground)]">Trạng thái PV (<code>PV.status.phase</code>)</div>
+                <div><span class="font-mono font-semibold text-[var(--chart-1)]">Available</span> — PV trống, chưa bind vào PVC nào.</div>
+                <div><span class="font-mono font-semibold text-[var(--success)]">Bound</span> — Đã liên kết 1-1 với một PVC.</div>
+                <div><span class="font-mono font-semibold text-[var(--warning)]">Released</span> — PVC đã xóa nhưng tài nguyên chưa thu hồi xong.</div>
+                <div><span class="font-mono font-semibold text-[var(--error)]">Failed</span> — Thu hồi/xóa tự động thất bại, cần kiểm tra thủ công.</div>
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+                <div class="font-bold text-[var(--foreground)]">Trạng thái PVC (<code>PVC.status.phase</code>)</div>
+                <div><span class="font-mono font-semibold text-[var(--warning)]">Pending</span> — Chưa bind được PV phù hợp (hoặc đang đợi Pod nếu WaitForFirstConsumer).</div>
+                <div><span class="font-mono font-semibold text-[var(--success)]">Bound</span> — Đã bind thành công với PV (lưu ý: có thể chưa gắn vào Node!).</div>
+                <div><span class="font-mono font-semibold text-[var(--error)]">Lost</span> — PV phía dưới bị mất/xóa ngoài ý muốn, dữ liệu có thể không còn.</div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      access: {
+        label: 'Access Modes',
+        html: `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+              <div class="font-bold text-[var(--foreground)]">ReadWriteOnce (RWO)</div>
+              <div class="text-[var(--muted-foreground)]">Đọc/ghi bởi <strong>1 Node</strong> duy nhất. Nhiều Pod chạy trên CÙNG node đó vẫn có thể dùng chung volume.</div>
+              <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">Ví dụ: AWS EBS, GCE PD, Longhorn block.</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+              <div class="font-bold text-[var(--foreground)]">ReadOnlyMany (ROX)</div>
+              <div class="text-[var(--muted-foreground)]">Chỉ đọc (read-only) đồng thời bởi <strong>nhiều Node</strong>.</div>
+              <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">Ví dụ: Dữ liệu tĩnh, model AI, static assets.</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+              <div class="font-bold text-[var(--foreground)]">ReadWriteMany (RWX)</div>
+              <div class="text-[var(--muted-foreground)]">Đọc/ghi đồng thời bởi <strong>nhiều Node</strong> cùng lúc.</div>
+              <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">Ví dụ: NFS, AWS EFS, CephFS, GlusterFS.</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+              <div class="font-bold text-[var(--foreground)]">ReadWriteOncePod (RWOP)</div>
+              <div class="text-[var(--muted-foreground)]">Đọc/ghi bởi duy nhất <strong>1 Pod</strong> trong toàn cluster (chỉ hỗ trợ trên CSI volumes).</div>
+              <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">Dùng khi cần khóa độc quyền tuyệt đối cấp Pod.</div>
+            </div>
+          </div>
+        `
+      },
+      policy: {
+        label: 'Reclaim & Binding',
+        html: `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
+              <div class="font-bold text-[var(--foreground)]">Reclaim Policy (khi xóa PVC)</div>
+              <div><span class="font-mono font-semibold text-[var(--error)]">Delete</span> — Xóa cả object PV lẫn ổ đĩa thật trên backend (mặc định của hầu hết dynamic StorageClass).</div>
+              <div><span class="font-mono font-semibold text-[var(--success)]">Retain</span> — Giữ nguyên PV (chuyển <code class="font-mono">Released</code>) và giữ toàn bộ dữ liệu trên backend. Admin tự sao lưu/xóa sau.</div>
+              <div><span class="font-mono font-semibold text-[var(--muted-foreground)]">Recycle</span> — Đã deprecated (<code class="font-mono">rm -rf</code>). Khuyến nghị dùng Dynamic Provisioning thay thế.</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
+              <div class="font-bold text-[var(--foreground)]">Volume Binding Mode (trên StorageClass)</div>
+              <div><span class="font-mono font-semibold text-[var(--chart-1)]">Immediate</span> — Tạo và bind PV ngay khi vừa apply PVC. Nhược điểm: có thể tạo ổ ở zone A nhưng Pod sau đó chỉ chạy được ở zone B!</div>
+              <div><span class="font-mono font-semibold text-[var(--chart-2)]">WaitForFirstConsumer</span> — Trì hoãn tạo &amp; bind PV cho đến khi có Pod sử dụng PVC được <code class="font-mono">kube-scheduler</code> chọn Node. <strong>Khuyến nghị cho cloud/multi-AZ!</strong></div>
+            </div>
+          </div>
+        `
+      },
+      modes: {
+        label: 'Volume Modes',
+        html: `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+              <div class="font-bold text-[var(--foreground)]">Filesystem (Mặc định)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">Volume được mount như một <strong>thư mục</strong> trong Pod (<code class="font-mono text-[var(--code-foreground)]">volumeMounts[].mountPath</code>). Nếu thiết bị block chưa format, CSI Node sẽ chạy <code class="font-mono text-[var(--code-foreground)]">mkfs.ext4</code> / <code class="font-mono text-[var(--code-foreground)]">xfs</code> ở bước <code class="font-mono text-[var(--code-foreground)]">NodeStageVolume</code>.</p>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+              <div class="font-bold text-[var(--foreground)]">Block (Raw Block Device)</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">Volume hiện ra như một <strong>thiết bị khối thô</strong> (<code class="font-mono text-[var(--code-foreground)]">volumeDevices[].devicePath</code>) không có filesystem. Phù hợp cho DB chuyên biệt hoặc phần mềm lưu trữ (Ceph, VM disk) cần truy cập block trực tiếp.</p>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    const K8S_CORE_ITEMS = [
+      { name: 'kube-apiserver', where: 'Control Plane', desc: 'Lưu trữ toàn bộ object K8s/CSI trong etcd. Cung cấp REST/Watch API làm trung tâm đồng bộ cho mọi controller, sidecar và kubelet.' },
+      { name: 'kube-scheduler', where: 'Control Plane', desc: 'Lọc và chấm điểm Node theo nodeAffinity, topology của PV, giới hạn CSINode.allocatable và dung lượng từ CSIStorageCapacity.' },
+      { name: 'PV Controller', where: 'kube-controller-manager', desc: 'Theo dõi PVC/PV: gắn annotation kích hoạt external-provisioner, bind 1-1 PVC↔PV, xử lý trạng thái Released và Reclaim Policy.' },
+      { name: 'Attach/Detach Controller', where: 'kube-controller-manager', desc: 'Theo dõi Pod đã schedule & CSIDriver.attachRequired; tạo/xóa VolumeAttachment để external-attacher thực hiện attach/detach.' },
+      { name: 'snapshot-controller', where: 'Control Plane (cài riêng)', desc: 'Controller chung của K8s (nằm trong repo external-snapshotter). Quản lý bind VolumeSnapshot ↔ VolumeSnapshotContent.' },
+      { name: 'kubelet (Volume Manager)', where: 'Mọi Worker Node', desc: 'Nhận đăng ký từ node-driver-registrar, cập nhật CSINode, chờ VolumeAttachment rồi gọi NodeStage/Publish/Expand/Unpublish/Unstage.' }
+    ];
+
+    const SIDECARS = [
+      { name: 'external-provisioner', group: 'controller', repo: 'kubernetes-csi/external-provisioner', rpcs: 'CreateVolume, DeleteVolume, GetCapacity', desc: 'Theo dõi PVC cần tạo động (hoặc clone / restore snapshot), gọi gRPC tạo disk thật, tạo PV và cập nhật CSIStorageCapacity.' },
+      { name: 'external-attacher', group: 'controller', repo: 'kubernetes-csi/external-attacher', rpcs: 'ControllerPublishVolume, ControllerUnpublishVolume', desc: 'Theo dõi VolumeAttachment do AD Controller tạo, gọi gRPC gắn/tháo ổ đĩa trên Node và cập nhật status.attached.' },
+      { name: 'external-resizer', group: 'controller', repo: 'kubernetes-csi/external-resizer', rpcs: 'ControllerExpandVolume', desc: 'Theo dõi PVC tăng kích thước so với PV. Mở rộng disk trên backend, cập nhật PV.spec.capacity và bật FileSystemResizePending nếu cần.' },
+      { name: 'external-snapshotter', group: 'controller', repo: 'kubernetes-csi/external-snapshotter', rpcs: 'CreateSnapshot, DeleteSnapshot, ListSnapshots', desc: 'Theo dõi VolumeSnapshotContent do snapshot-controller tạo, gọi gRPC chụp/xóa snapshot và cập nhật readyToUse.' },
+      { name: 'external-health-monitor', group: 'controller', repo: 'kubernetes-csi/external-health-monitor', rpcs: 'ControllerGetVolume, ListVolumes (Node stats)', desc: 'Giám sát sức khỏe volume (controller & agent) và cảnh báo PVC bất thường như mất dữ liệu/inaccessible qua Event hoặc condition.' },
+      { name: 'node-driver-registrar', group: 'node', repo: 'kubernetes-csi/node-driver-registrar', rpcs: 'NodeGetInfo, GetPluginInfo', desc: 'Chạy trong Node DaemonSet. Lấy thông tin từ CSI Node Driver rồi đăng ký vào kubelet qua /var/lib/kubelet/plugins_registry/.' },
+      { name: 'livenessprobe', group: 'both', repo: 'kubernetes-csi/livenessprobe', rpcs: 'Identity/Probe()', desc: 'Gọi gRPC Probe() định kỳ tới CSI Driver và mở HTTP /healthz để kubelet tự động restart Pod nếu driver bị treo.' }
+    ];
+
+    const GRPC_SERVICES = [
+      {
+        name: 'Identity Service',
+        badge: 'Bắt buộc ở CẢ Controller & Node',
+        color: 'var(--chart-1)',
+        methods: [
+          ['GetPluginInfo()', 'Trả tên driver (vd ebs.csi.aws.com) và version.'],
+          ['GetPluginCapabilities()', 'Khai báo driver hỗ trợ ControllerService, Topology...'],
+          ['Probe()', 'Kiểm tra driver còn sống & sẵn sàng (livenessprobe gọi).']
+        ]
+      },
+      {
+        name: 'Controller Service',
+        badge: 'Chạy trong Deployment / StatefulSet',
+        color: 'var(--chart-2)',
+        methods: [
+          ['CreateVolume / DeleteVolume', 'Tạo và xóa volume trên storage backend.'],
+          ['ControllerPublish / UnpublishVolume', 'Attach và Detach ổ đĩa tới một Node cụ thể.'],
+          ['ControllerExpandVolume', 'Mở rộng kích thước ổ đĩa trên backend.'],
+          ['CreateSnapshot / DeleteSnapshot', 'Tạo và xóa snapshot point-in-time.'],
+          ['GetCapacity / ListVolumes', 'Báo dung lượng trống & liệt kê volume.']
+        ]
+      },
+      {
+        name: 'Node Service',
+        badge: 'Chạy trong DaemonSet (mọi Worker Node)',
+        color: 'var(--chart-4)',
+        methods: [
+          ['NodeGetInfo / NodeGetCapabilities', 'Trả node_id, max_volumes_per_node, topology.'],
+          ['NodeStageVolume / NodeUnstageVolume', 'Format & mount block device vào globalmount (1 lần/node).'],
+          ['NodePublishVolume / NodeUnpublishVolume', 'Bind-mount từ globalmount vào thư mục riêng của từng Pod.'],
+          ['NodeExpandVolume', 'Chạy resize2fs / xfs_growfs mở rộng filesystem.'],
+          ['NodeGetVolumeStats', 'Thu thập số liệu dung lượng / inode đang dùng.']
+        ]
+      }
+    ];
+
+    const HOST_PATHS = [
+      { path: '/csi/csi.sock', where: 'Controller Pod (emptyDir)', purpose: 'Socket chia sẻ nội bộ giữa các controller sidecar và container CSI Driver (Controller Service).' },
+      { path: '/var/lib/kubelet/plugins/<driver>/csi.sock', where: 'Worker Node (hostPath)', purpose: 'Endpoint gRPC mà kubelet gọi xuống CSI Node Driver (NodeStage / NodePublish / NodeExpand).' },
+      { path: '/var/lib/kubelet/plugins_registry/<driver>-reg.sock', where: 'Worker Node (hostPath)', purpose: 'Socket để node-driver-registrar đăng ký plugin với kubelet plugin watcher.' },
+      { path: '/var/lib/kubelet/plugins/kubernetes.io/csi/<driver>/<hash>/globalmount', where: 'Worker Node (Bidirectional)', purpose: 'staging_target_path — điểm mount toàn cục nơi thiết bị block được format & mount ở NodeStageVolume.' },
+      { path: '/var/lib/kubelet/pods/<pod-uid>/volumes/kubernetes.io~csi/<pv>/mount', where: 'Worker Node (Bidirectional)', purpose: 'target_path — điểm bind-mount riêng của từng Pod (ánh xạ vào mountPath trong container).' }
+    ];
+
+    let activePart = 'components'; // 'components' | 'flows'
+    let apiFilter = 'all';
+    let sidecarFilter = 'all';
+    let pvpvcTab = 'lifecycle';
+
+    function renderApiObjects() {
+      const filters = [
+        { id: 'all', label: 'Tất cả (10)' },
+        { id: 'core', label: 'Core v1' },
+        { id: 'storage', label: 'storage.k8s.io' },
+        { id: 'snapshot', label: 'Snapshot CRD' }
+      ];
+      const bar = document.getElementById('api-filter-bar');
+      bar.innerHTML = filters.map(f => `
+        <button type="button" data-filter="${f.id}" class="px-2.5 py-1 rounded-full border transition-colors ${
+          apiFilter === f.id
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+            : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)]'
+        }">${f.label}</button>
+      `).join('');
+      bar.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          apiFilter = btn.getAttribute('data-filter');
+          renderApiObjects();
+        });
+      });
+
+      const list = API_OBJECTS.filter(o => {
+        if (apiFilter === 'all') return true;
+        if (apiFilter === 'core') return o.group.startsWith('core');
+        if (apiFilter === 'storage') return o.group.startsWith('storage');
+        return o.group.startsWith('snapshot');
+      });
+      document.getElementById('api-objects-tbody').innerHTML = list.map(o => `
+        <tr>
+          <td class="py-2.5 pr-3 font-semibold text-[var(--foreground)] whitespace-nowrap">${o.kind}</td>
+          <td class="py-2.5 px-3 font-mono text-xs text-[var(--code-foreground)] whitespace-nowrap">${o.group}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">${o.scope}</span></td>
+          <td class="py-2.5 px-3 text-xs text-[var(--muted-foreground)] whitespace-nowrap">${o.owner}</td>
+          <td class="py-2.5 pl-3 text-xs text-[var(--foreground)] leading-relaxed">${o.role}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPvPvc() {
+      const tabs = document.getElementById('pvpvc-tabs');
+      tabs.innerHTML = Object.entries(PVPVC_SECTIONS).map(([id, sec]) => `
+        <button type="button" data-pvpvc="${id}" class="px-2.5 py-1 rounded-full border transition-colors ${
+          pvpvcTab === id
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+            : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)]'
+        }">${sec.label}</button>
+      `).join('');
+      tabs.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pvpvcTab = btn.getAttribute('data-pvpvc');
+          renderPvPvc();
+        });
+      });
+      document.getElementById('pvpvc-content').innerHTML = PVPVC_SECTIONS[pvpvcTab].html;
+    }
+
+    function renderK8sCore() {
+      document.getElementById('k8s-core-grid').innerHTML = K8S_CORE_ITEMS.map(item => `
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-sm font-bold text-[var(--foreground)]">${item.name}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">${item.where}</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${item.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderSidecars() {
+      const filters = [
+        { id: 'all', label: 'Tất cả (7)' },
+        { id: 'controller', label: 'Controller Pod' },
+        { id: 'node', label: 'Node DaemonSet' }
+      ];
+      const bar = document.getElementById('sidecar-filter-bar');
+      bar.innerHTML = filters.map(f => `
+        <button type="button" data-sc="${f.id}" class="px-2.5 py-1 rounded-full border transition-colors ${
+          sidecarFilter === f.id
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+            : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)]'
+        }">${f.label}</button>
+      `).join('');
+      bar.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sidecarFilter = btn.getAttribute('data-sc');
+          renderSidecars();
+        });
+      });
+
+      const list = SIDECARS.filter(s => {
+        if (sidecarFilter === 'all') return true;
+        return s.group === sidecarFilter || s.group === 'both';
+      });
+      document.getElementById('sidecars-grid').innerHTML = list.map(s => {
+        const badgeText = s.group === 'controller' ? 'Controller Pod' : (s.group === 'node' ? 'Node DaemonSet' : 'Cả Controller & Node');
+        const badgeColor = s.group === 'controller' ? 'var(--chart-1)' : (s.group === 'node' ? 'var(--chart-4)' : 'var(--warning)');
+        return `
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div class="font-bold text-sm text-[var(--foreground)]">${s.name}</div>
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium border" style="border-color:${badgeColor}; color:${badgeColor}">${badgeText}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${s.desc}</p>
+            <div class="pt-1.5 border-t border-[var(--border)] space-y-1 text-xs">
+              <div><span class="text-[var(--muted-foreground)]">gRPC:</span> <code class="font-mono text-[var(--code-foreground)]">${s.rpcs}</code></div>
+              <div><a href="https://github.com/${s.repo}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-mono">${s.repo}</a></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGrpcServices() {
+      document.getElementById('grpc-services-grid').innerHTML = GRPC_SERVICES.map(svc => `
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
+          <div class="pb-2 border-b border-[var(--border)]">
+            <div class="flex items-center gap-2">
+              <span class="badge-dot" style="background:${svc.color}"></span>
+              <span class="text-sm font-bold text-[var(--foreground)]">${svc.name}</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${svc.badge}</div>
+          </div>
+          <div class="space-y-2 text-xs">
+            ${svc.methods.map(([m, d]) => `
+              <div>
+                <code class="font-mono font-semibold text-[var(--code-foreground)]">${m}</code>
+                <div class="text-[var(--muted-foreground)] mt-0.5">${d}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderHostPaths() {
+      document.getElementById('host-paths-tbody').innerHTML = HOST_PATHS.map(p => `
+        <tr>
+          <td class="py-2.5 pr-3 font-mono text-xs font-semibold text-[var(--code-foreground)] break-all">${p.path}</td>
+          <td class="py-2.5 px-3 text-xs text-[var(--muted-foreground)] whitespace-nowrap">${p.where}</td>
+          <td class="py-2.5 pl-3 text-xs text-[var(--foreground)] leading-relaxed">${p.purpose}</td>
+        </tr>
+      `).join('');
+    }
+
+    function switchPart(part) {
+      activePart = part;
+      const compEl = document.getElementById('part-components');
+      const flowEl = document.getElementById('part-flows');
+      const tabComp = document.getElementById('part-tab-components');
+      const tabFlow = document.getElementById('part-tab-flows');
+      const viewSw = document.getElementById('flow-view-switcher');
+
+      if (part === 'components') {
+        compEl.classList.remove('hidden');
+        flowEl.classList.add('hidden');
+        viewSw.classList.add('hidden');
+        tabComp.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
+        tabFlow.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]';
+        tabComp.setAttribute('aria-selected', 'true');
+        tabFlow.setAttribute('aria-selected', 'false');
+        clearAutoTimer();
+        if (packetAnimId) { cancelAnimationFrame(packetAnimId); packetAnimId = null; }
+      } else {
+        compEl.classList.add('hidden');
+        flowEl.classList.remove('hidden');
+        viewSw.classList.remove('hidden');
+        tabFlow.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
+        tabComp.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]';
+        tabFlow.setAttribute('aria-selected', 'true');
+        tabComp.setAttribute('aria-selected', 'false');
+        renderViewMode();
+        renderAll();
+        if (isPlaying) scheduleNext();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('part-tab-components').addEventListener('click', () => switchPart('components'));
+    document.getElementById('part-tab-flows').addEventListener('click', () => switchPart('flows'));
+    document.getElementById('cta-to-flows').addEventListener('click', () => {
+      isPlaying = true;
+      switchPart('flows');
+    });
+
+    // Standalone Light/Dark toggle
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.classList.add('dark');
+    }
+    function syncThemeBtn() {
+      themeToggleBtn.textContent = document.documentElement.classList.contains('dark') ? '☀️ Sáng' : '🌙 Tối';
+    }
+    syncThemeBtn();
+    themeToggleBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      syncThemeBtn();
+      window.dispatchEvent(new Event('themechange'));
+    });
+
+    // Boot
+    renderApiObjects();
+    renderPvPvc();
+    renderK8sCore();
+    renderSidecars();
+    renderGrpcServices();
+    renderHostPaths();
+    initStaticSvg();
+    renderViewMode();
+    switchPart('components');
+  </script>
+</body>
+</html>
