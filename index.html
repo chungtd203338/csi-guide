@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kubernetes CSI — Thành phần &amp; Sơ đồ luồng động</title>
+  <title>Kubernetes CSI — Kiến trúc và Luồng hoạt động</title>
   <style id="standalone-theme">
     :root {
       color-scheme: light;
@@ -296,19 +296,19 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
-              Cẩm nang tương tác Kubernetes CSI
+              Kiến trúc và Luồng hoạt động Kubernetes CSI
             </h1>
             <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
               CSI GA v1.13+ · Spec v1.x
             </span>
           </div>
           <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
-            Tham khảo chính thức từ Kubernetes CSI GA Blog &amp; <code class="font-mono text-[var(--code-foreground)]">github.com/kubernetes-csi</code> — học từ các thành phần đến luồng hoạt động động.
+            Tài liệu kỹ thuật tham chiếu từ Kubernetes CSI GA Blog, Kubernetes Storage Docs và mã nguồn <code class="font-mono text-[var(--code-foreground)]">github.com/kubernetes-csi</code>.
           </p>
         </div>
 
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
-          <button id="theme-toggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)] transition-colors" title="Chuyển giao diện Sáng / Tối">🌙 Tối</button>
+          <button id="theme-toggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium hover:border-[var(--primary)] transition-colors" title="Chuyển giao diện Sáng / Tối">Giao diện: Tối</button>
         <!-- View Switcher (only shown in Part 2) -->
         <div id="flow-view-switcher" class="hidden flex items-center gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs shrink-0">
           <button id="view-arch-btn" type="button" class="px-3 py-1.5 rounded-md font-medium transition-colors">
@@ -566,7 +566,7 @@
       <section id="sec-host-paths" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">8. Đường dẫn Socket &amp; thư mục quan trọng trên Worker Node</h2>
-          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Bảng tra cứu cực hữu ích khi debug lỗi mount, permission hoặc đăng ký CSI driver.</p>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Tham chiếu kỹ thuật phục vụ kiểm tra lỗi mount, phân quyền và đăng ký CSI driver.</p>
         </div>
         <div class="overflow-x-auto scrollbar-thin">
           <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[680px]">
@@ -603,7 +603,7 @@
   whenDeleted: Delete  # hoặc Retain (mặc định, an toàn dữ liệu)
   whenScaled: Retain   # tránh mất data khi tạm scale xuống</pre>
             <p class="text-[var(--muted-foreground)] leading-relaxed">
-              Kiểm soát vòng đời PVC mồ côi (orphaned PVCs) tự động khi xóa hoặc thu nhỏ StatefulSet, tránh tích tụ ổ đĩa cloud lãng phí chi phí.
+              Kiểm soát vòng đời các PVC không còn sử dụng (orphaned PVCs) tự động khi xóa hoặc thu nhỏ StatefulSet, tránh tích tụ volume dư thừa trên hạ tầng lưu trữ.
             </p>
           </div>
 
@@ -629,8 +629,8 @@
       <!-- 10. Troubleshooting Cheat Sheet -->
       <section id="sec-troubleshooting" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">10. Cẩm nang Troubleshooting các lỗi CSI / PVC thường gặp</h2>
-          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Quy trình chuẩn đoán nhanh dựa trên điểm nghẽn thực tế trong vòng đời CSI.</p>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]">10. Chẩn đoán lỗi (Troubleshooting) CSI / PVC</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Ánh xạ triệu chứng lỗi với giai đoạn trong vòng đời CSI, nguyên nhân và lệnh kiểm tra tương ứng.</p>
         </div>
         <div class="overflow-x-auto scrollbar-thin">
           <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[740px]">
@@ -1230,6 +1230,7 @@
       'ext-snap->csi-ctrl':      { d: 'M 488 316 L 488 396', lp: [488, 355] },
 
       'kubelet->csi-node':       { d: 'M 699 316 L 699 396', lp: [705, 355] },
+      'kubelet->registrar':      { d: 'M 786 280 L 804 280', lp: [795, 256] },
       'registrar->kubelet':      { d: 'M 804 280 L 786 280', lp: [795, 256] },
       'registrar->csi-node':     { d: 'M 895 316 L 895 352 Q 895 360 887 360 L 823 360 Q 815 360 815 368 L 815 396', lp: [865, 355] },
       'kubelet->pod':            { d: 'M 758 244 L 758 230 Q 758 224 764 224 L 1079 224 Q 1085 224 1085 230 L 1085 244', lp: [922, 224] },
@@ -1246,8 +1247,8 @@
     const FLOWS = [
       {
         id: 'all',
-        tab: '⚡ Toàn trình chính',
-        summary: 'Tạo PVC → Provision → Schedule → Attach → Stage → Publish → I/O',
+        tab: '0. Toàn trình chính',
+        summary: 'PVC → Provision → Schedule → Attach → Stage → Publish → Data Path I/O',
         seqActors: ['user', 'apiserver', 'pv-ctrl', 'ext-prov', 'scheduler', 'ad-ctrl', 'ext-att', 'csi-ctrl', 'kubelet', 'csi-node', 'host-fs', 'pod', 'storage'],
         steps: [
           {
@@ -1255,7 +1256,7 @@
             short: 'Apply PVC',
             title: 'Người dùng tạo yêu cầu ổ đĩa (PVC)',
             method: 'POST PersistentVolumeClaim (my-pvc)',
-            desc: 'Bạn gửi manifest PVC (ví dụ 10Gi, ReadWriteOnce, storageClassName: csi-sc). kube-apiserver xác thực, lưu PVC vào etcd ở trạng thái Pending.',
+            desc: 'Manifest PVC được gửi lên kube-apiserver (vd: 10Gi, ReadWriteOnce, storageClassName: csi-sc). Đối tượng PVC được xác thực và lưu vào etcd ở trạng thái Pending.',
             payload: `apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: my-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-sc\n  resources:\n    requests: { storage: 10Gi }`,
             tip: 'Nếu StorageClass có volumeBindingMode: WaitForFirstConsumer, PVC sẽ chờ Pod được tạo & schedule xong mới bắt đầu cấp phát.',
             state: { pvc: 'Pending', pv: 'Chưa có', va: 'Chưa có', pod: 'Chưa có', fs: 'Trống', disk: 'Chưa tạo' }
@@ -1395,7 +1396,7 @@
             short: 'Đọc / Ghi /data',
             title: 'Container chạy & đọc/ghi dữ liệu trực tiếp',
             method: 'POSIX File I/O (/data → /dev/sdb)',
-            desc: 'kubelet khởi chạy container với mount namespace ánh xạ target_path vào /data. Ứng dụng đọc/ghi file bình thường qua Linux Kernel VFS xuống ổ đĩa thực tế trên Storage Backend.',
+            desc: 'kubelet khởi chạy container với mount namespace ánh xạ target_path vào /data. Tiến trình trong container thực hiện I/O POSIX thông qua Linux Kernel VFS tới thiết bị block.',
             payload: `$ kubectl exec app-pod -- df -h /data\nFilesystem   Size  Used Avail Use% Mounted on\n/dev/sdb     9.8G   24K  9.3G   1% /data`,
             tip: 'Nếu container bị crash/restart trên cùng node, kubelet chỉ chạy lại container mà không cần detach volume.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Attached = true', pod: 'Running ✓', fs: 'Mounted /data', disk: 'Active I/O' }
@@ -1412,22 +1413,22 @@
           {
             from: 'registrar', to: 'csi-node', proto: 'grpc',
             short: 'NodeGetInfo',
-            title: 'node-driver-registrar hỏi thông tin CSI Node Driver',
-            method: 'GetPluginInfo() & NodeGetInfo()',
-            desc: 'Khi DaemonSet CSI Node khởi động trên worker node, sidecar node-driver-registrar gọi CSI Driver qua csi.sock để lấy tên driver (vd ebs.csi.aws.com), node_id, số volume tối đa và topology.',
-            payload: `NodeGetInfoResponse {\n  node_id: "i-0a1b2c3d",\n  max_volumes_per_node: 25,\n  accessible_topology: { zone: "ap-se-1a" }\n}`,
-            tip: 'Nếu csi.sock chưa được tạo, registrar sẽ retry liên tục (CrashLoopBackOff hoặc log "socket not found").',
-            state: { pvc: '—', pv: '—', va: '—', pod: 'CSI Node Init', fs: 'csi.sock ready', disk: '—' }
+            title: 'node-driver-registrar truy vấn thông tin CSI Node Driver',
+            method: 'Identity/GetPluginInfo() & Node/NodeGetInfo()',
+            desc: 'Khi DaemonSet CSI Node khởi động, node-driver-registrar gọi CSI Driver qua csi.sock để lấy tên driver (vd ebs.csi.aws.com) và tạo socket đăng ký <driver>-reg.sock trong /var/lib/kubelet/plugins_registry/.',
+            payload: `NodeGetInfoResponse {\n  node_id: "i-0a1b2c3d",\n  max_volumes_per_node: 25,\n  accessible_topology: { zone: "ap-se-1a" }\n}\nSocket created: /var/lib/kubelet/plugins_registry/ebs.csi.aws.com-reg.sock`,
+            tip: 'Nếu csi.sock chưa tồn tại, container node-driver-registrar liên tục retry hoặc rơi vào CrashLoopBackOff.',
+            state: { pvc: '—', pv: '—', va: '—', pod: 'CSI Node Init', fs: 'reg.sock created', disk: '—' }
           },
           {
-            from: 'registrar', to: 'kubelet', proto: 'grpc',
-            short: 'RegisterPlugin',
-            title: 'Đăng ký driver với kubelet plugin watcher',
-            method: 'pluginregistration.Registration/NotifyRegistrationStatus',
-            desc: 'node-driver-registrar đặt file socket <driver>-reg.sock vào /var/lib/kubelet/plugins_registry/. kubelet phát hiện, kết nối và hoàn tất bắt tay đăng ký CSI plugin.',
-            payload: `Registration Socket:\n  /var/lib/kubelet/plugins_registry/ebs.csi.aws.com-reg.sock\nCSI Endpoint:\n  /var/lib/kubelet/plugins/ebs.csi.aws.com/csi.sock`,
-            tip: 'Mount sai hostPath bidirectional (MountPropagation) là lỗi phổ biến khiến kubelet không thấy mount.',
-            state: { pvc: '—', pv: '—', va: '—', pod: 'Registering...', fs: 'reg.sock linked', disk: '—' }
+            from: 'kubelet', to: 'registrar', proto: 'grpc',
+            short: 'GetInfo & Notify',
+            title: 'kubelet Plugin Watcher phát hiện & bắt tay qua reg.sock',
+            method: 'pluginregistration.Registration/GetInfo() & NotifyRegistrationStatus()',
+            desc: 'kubelet Plugin Watcher theo dõi thư mục /var/lib/kubelet/plugins_registry/. Khi phát hiện <driver>-reg.sock, kubelet kết nối tới registrar để gọi GetInfo() lấy tên plugin + đường dẫn csi.sock, rồi gọi NotifyRegistrationStatus() xác nhận đăng ký.',
+            payload: `GetInfoResponse {\n  type: "CSIPlugin",\n  name: "ebs.csi.aws.com",\n  endpoint: "/var/lib/kubelet/plugins/ebs.csi.aws.com/csi.sock"\n}`,
+            tip: 'Mount sai hostPath hoặc thiếu mountPropagation: Bidirectional khiến kubelet không thấy socket hoặc mount point.',
+            state: { pvc: '—', pv: '—', va: '—', pod: 'Registering...', fs: 'reg.sock verified', disk: '—' }
           },
           {
             from: 'kubelet', to: 'csi-node', proto: 'grpc',
@@ -1466,7 +1467,7 @@
             method: 'GET CSIDriver/ebs.csi.aws.com',
             desc: 'K8s control plane & sidecar đọc object CSIDriver (do Helm/manifest cài đặt) để biết có cần bước Attach không (attachRequired), có cần truyền thông tin Pod khi mount không (podInfoOnMount)...',
             payload: `kind: CSIDriver\nmetadata: { name: ebs.csi.aws.com }\nspec:\n  attachRequired: true\n  podInfoOnMount: false\n  volumeLifecycleModes: [Persistent]`,
-            tip: 'Hệ thống CSI đã sẵn sàng hoàn toàn để nhận PVC, Pod và Snapshot!',
+            tip: 'Quá trình khởi tạo hoàn tất; CSI driver sẵn sàng phục vụ PVC, Pod và VolumeSnapshot.',
             state: { pvc: 'Sẵn sàng', pv: 'Sẵn sàng', va: 'Sẵn sàng', pod: 'Hệ thống Ready ✓', fs: 'Registered', disk: 'API Connected' }
           }
         ]
@@ -1535,7 +1536,7 @@
             method: 'Storage Vendor Create API',
             desc: 'CSI Controller Driver thực thi lời gọi API tới Storage Backend để cấp phát thật. Backend trả về mã định danh duy nhất (volume_id) và vùng topology khả dụng.',
             payload: `CreateVolumeResponse {\n  volume: {\n    volume_id: "vol-01ab",\n    capacity_bytes: 10737418240,\n    accessible_topology: [{ "zone": "ap-se-1a" }]\n  }\n}`,
-            tip: 'Volume mới tạo xong hoàn toàn trống (chưa gắn vào host nào, chưa format filesystem).',
+            tip: 'Volume sau CreateVolume chưa được gắn vào node và chưa có filesystem.',
             state: { pvc: 'Provisioning...', pv: 'Chưa có', va: '—', pod: '—', fs: '—', disk: 'Created (vol-01ab)' }
           },
           {
@@ -1543,8 +1544,8 @@
             short: 'Tạo PV object',
             title: 'Ghi đối tượng PersistentVolume lên K8s',
             method: 'POST PersistentVolume',
-            desc: 'external-provisioner tạo PV trỏ vào volumeHandle: vol-01ab, gắn nodeAffinity theo topology backend trả về và đặt claimRef tạm tới PVC.',
-            payload: `kind: PersistentVolume\nmetadata: { name: pvc-8f3c12a0 }\nspec:\n  capacity: { storage: 10Gi }\n  persistentVolumeReclaimPolicy: Delete\n  csi: { driver: ebs.csi.aws.com, volumeHandle: vol-01ab, fsType: ext4 }`,
+            desc: 'external-provisioner tạo PV kèm spec.claimRef (pre-binding tới PVC), annotation pv.kubernetes.io/provisioned-by và nodeAffinity theo topology backend trả về.',
+            payload: `kind: PersistentVolume\nmetadata:\n  name: pvc-8f3c12a0\n  annotations:\n    pv.kubernetes.io/provisioned-by: ebs.csi.aws.com\nspec:\n  capacity: { storage: 10Gi }\n  claimRef: { namespace: default, name: my-pvc, uid: ... }\n  persistentVolumeReclaimPolicy: Delete\n  csi: { driver: ebs.csi.aws.com, volumeHandle: vol-01ab, fsType: ext4 }`,
             tip: 'Nếu bước này thất bại (lỗi API server), external-provisioner sẽ dọn hoặc retry ở vòng sync sau.',
             state: { pvc: 'Pending', pv: 'Available (vol-01ab)', va: '—', pod: '—', fs: '—', disk: 'Created (detached)' }
           },
@@ -1553,7 +1554,7 @@
             short: 'Bind PVC↔PV',
             title: 'Hoàn tất Bind PVC và PV',
             method: 'PATCH PVC & PV -> Bound',
-            desc: 'PV Controller xác nhận cặp PVC↔PV khớp hoàn toàn (dung lượng, accessMode, storageClass) và chuyển trạng thái cả hai sang Bound.',
+            desc: 'PV Controller xác thực sự tương thích giữa PVC và PV (dung lượng, accessModes, storageClass, claimRef) rồi cập nhật trạng thái cả hai sang Bound.',
             payload: `PVC default/my-pvc -> status.phase: Bound\nPV  pvc-8f3c12a0   -> status.phase: Bound`,
             tip: 'Chạy `kubectl get pvc,pv` để xác nhận cả 2 đều hiển thị BOUND.',
             state: { pvc: 'Bound (10Gi) ✓', pv: 'Bound (vol-01ab)', va: '—', pod: '—', fs: '—', disk: 'Created (detached)' }
@@ -1652,7 +1653,7 @@
             short: 'VA attached=true',
             title: 'Cập nhật VolumeAttachment.status.attached = true',
             method: 'PATCH VolumeAttachment/status',
-            desc: 'external-attacher ghi `attached: true` và `attachmentMetadata` (chứa devicePath) lên VolumeAttachment. Lúc này kubelet trên worker-1 được phép bắt đầu Stage & Mount!',
+            desc: 'external-attacher ghi attached: true và attachmentMetadata (chứa publish_context, vd devicePath) vào VolumeAttachment.status, đồng thời duy trì finalizer external-attacher/<driver> để bảo vệ vòng đời attach.',
             payload: `status:\n  attached: true\n  attachmentMetadata:\n    devicePath: "/dev/sdb"`,
             tip: 'Kiểm tra nhanh trạng thái gắn bằng `kubectl get volumeattachment`.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true ✓', pod: 'ContainerCreating', fs: 'Raw /dev/sdb', disk: 'Attached (worker-1)' }
@@ -1691,7 +1692,7 @@
             short: 'mkfs & mount global',
             title: 'Format filesystem (nếu trống) & Mount globalmount',
             method: 'blkid → mkfs.ext4 → mount',
-            desc: 'CSI Node Driver kiểm tra /dev/sdb có filesystem chưa. Nếu ổ mới hoàn toàn, nó chạy mkfs.ext4 (hoặc xfs) rồi mount thiết bị vào thư mục `globalmount` của node.',
+            desc: 'CSI Node Driver kiểm tra /dev/sdb đã có filesystem chưa. Nếu thiết bị chưa được format, driver chạy mkfs.ext4 (hoặc xfs) rồi mount vào staging_target_path (globalmount).',
             payload: `# Nếu volume mới chưa có filesystem:\n$ mkfs.ext4 -F /dev/sdb\n$ mount -t ext4 /dev/sdb /var/lib/kubelet/plugins/.../globalmount`,
             tip: 'Với Raw Block Volume (`volumeMode: Block`), bước mkfs/mount filesystem sẽ được bỏ qua.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'ContainerCreating', fs: 'globalmount (ext4)', disk: 'Mounted (global)' }
@@ -1729,9 +1730,9 @@
           {
             from: 'pod', to: 'host-fs', proto: 'os',
             short: 'App Read/Write',
-            title: 'Ứng dụng đọc/ghi file bình thường tại /data',
+            title: 'Container thực hiện I/O POSIX tại /data',
             method: 'POSIX open / read / write / fsync',
-            desc: 'Mọi thao tác file của ứng dụng trong container đi qua VFS & Page Cache của Linux Kernel trên worker node, hoàn toàn trong suốt với ứng dụng.',
+            desc: 'Các lời gọi file I/O của tiến trình trong container đi qua VFS và Page Cache của Linux Kernel trên worker node.',
             payload: `app-pod:/data $ echo "hello csi" > test.txt && sync`,
             tip: 'Dùng `df -h /data` hoặc `mount | grep /data` bên trong Pod để kiểm chứng.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running ✓', fs: 'Active R/W', disk: 'Active I/O' }
@@ -1743,7 +1744,7 @@
             method: 'Data Path (NVMe / iSCSI / RBD / Cloud)',
             desc: 'Linux block layer ghi dữ liệu xuống `/dev/sdb`, truyền trực tiếp qua đường Data Path tới hệ thống lưu trữ vật lý (KHÔNG đi qua CSI Driver hay Control Plane!).',
             payload: `Data Path (Direct):\n  Pod -> Linux VFS/ext4 -> /dev/sdb -> Storage Backend\n  (CSI Driver chỉ nằm ở Control Path, không làm nghẽn I/O)`,
-            tip: 'Đây là điểm mạnh của CSI: dù CSI Pod restart, I/O của Pod đang chạy vẫn hoạt động bình thường!',
+            tip: 'CSI Driver nằm trên control path; khi CSI Pod restart, I/O của các Pod đã mount trước đó không bị gián đoạn.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running ✓', fs: 'Active R/W', disk: 'Data Persisted ✓' }
           }
         ]
@@ -1800,8 +1801,8 @@
             short: 'FileSystemResizePending',
             title: 'Cập nhật PV.capacity & gắn cờ chờ Node resize',
             method: 'PATCH PV (20Gi) & PVC Condition',
-            desc: 'external-resizer cập nhật `PV.spec.capacity = 20Gi` và đặt condition `FileSystemResizePending = True` trên PVC để báo kubelet làm bước tiếp theo.',
-            payload: `PV.spec.capacity.storage: 20Gi\nPVC.status.conditions:\n  - type: FileSystemResizePending\n    status: "True"`,
+            desc: 'external-resizer cập nhật PV.spec.capacity = 20Gi, đặt PVC.status.allocatedResources = 20Gi, allocatedResourceStatuses[storage] = NodeResizePending và condition FileSystemResizePending = True.',
+            payload: `PV.spec.capacity.storage: 20Gi\nPVC.status:\n  allocatedResources: { storage: 20Gi }\n  allocatedResourceStatuses: { storage: NodeResizePending }\n  conditions: [{ type: FileSystemResizePending, status: "True" }]`,
             tip: 'Nếu thấy PVC kẹt ở FileSystemResizePending, thường do Pod chưa chạy (online) hoặc cần restart Pod (offline).',
             state: { pvc: 'FSResizePending', pv: '20Gi', va: 'attached=true', pod: 'Running', fs: 'ext4 (10Gi)', disk: '20Gi (block)' }
           },
@@ -1830,7 +1831,7 @@
             short: 'Cap = 20Gi ✓',
             title: 'Hoàn tất: cập nhật PVC.status.capacity = 20Gi',
             method: 'PATCH PVC status',
-            desc: 'kubelet xóa condition `FileSystemResizePending` và cập nhật `PVC.status.capacity.storage = 20Gi`. Bên trong Pod `/data` lập tức hiển thị 20Gi!',
+            desc: 'kubelet xóa condition FileSystemResizePending, xóa trạng thái NodeResizePending trong allocatedResourceStatuses và cập nhật PVC.status.capacity.storage = 20Gi.',
             payload: `PVC.status.capacity.storage: 20Gi\nPVC.status.conditions: []\nEvent: FileSystemResizeSuccessful`,
             tip: 'Kiểm chứng bằng `kubectl get pvc my-pvc` và `kubectl exec app-pod -- df -h /data`.',
             state: { pvc: 'Bound (20Gi) ✓', pv: 'Bound (20Gi)', va: 'attached=true', pod: 'Running ✓', fs: 'ext4 (20Gi) ✓', disk: '20Gi ✓' }
@@ -1869,7 +1870,7 @@
             short: 'Watch SnapContent',
             title: 'external-snapshotter tiếp nhận yêu cầu snapshot',
             method: 'Informer / Watch VolumeSnapshotContent',
-            desc: 'Sidecar external-snapshotter thấy VolumeSnapshotContent chưa có `snapshotHandle` và khớp driver của mình nên kích hoạt lệnh gRPC.',
+            desc: 'external-snapshotter theo dõi VolumeSnapshotContent chưa có status.snapshotHandle, khớp driver name và gắn annotation/finalizer bảo vệ trước khi gọi gRPC.',
             payload: `Watch Event: VolumeSnapshotContent\nsource_volume_id: vol-01ab\nreadyToUse: false`,
             tip: 'Nên fsfreeze hoặc flush DB trước khi chụp snapshot để đảm bảo dữ liệu nhất quán (application-consistent).',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'Snapshotting...' }
@@ -1889,7 +1890,7 @@
             short: 'Chụp Point-in-Time',
             title: 'Storage Backend tạo bản snapshot thực tế',
             method: 'Backend CreateSnapshot API',
-            desc: 'Storage Backend chụp bản copy point-in-time (thường dạng copy-on-write siêu nhanh) và trả về `snapshot_id` (`snap-99xy`), `creation_time` và `ready_to_use`.',
+            desc: 'Storage Backend tạo bản snapshot point-in-time (thường theo cơ chế copy-on-write) và trả về snapshot_id (snap-99xy), creation_time và cờ ready_to_use.',
             payload: `CreateSnapshotResponse {\n  snapshot: {\n    snapshot_id: "snap-99xy",\n    source_volume_id: "vol-01ab",\n    ready_to_use: true\n  }\n}`,
             tip: 'Một số cloud storage tải snapshot lên object storage nền nên `ready_to_use` có thể chuyển true sau vài phút.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'snap-99xy Ready' }
@@ -1897,10 +1898,10 @@
           {
             from: 'ext-snap', to: 'apiserver', proto: 'k8s',
             short: 'Update SnapContent',
-            title: 'Cập nhật snapshotHandle & readyToUse',
+            title: 'Cập nhật status.snapshotHandle & readyToUse',
             method: 'PATCH VolumeSnapshotContent/status',
-            desc: 'external-snapshotter lưu `snapshotHandle: snap-99xy`, `restoreSize` và `readyToUse: true` lên VolumeSnapshotContent.',
-            payload: `VolumeSnapshotContent.status:\n  snapshotHandle: "snap-99xy"\n  restoreSize: 10Gi\n  readyToUse: true`,
+            desc: 'external-snapshotter ghi snapshotHandle (snap-99xy), restoreSize và readyToUse: true vào VolumeSnapshotContent.status.',
+            payload: `VolumeSnapshotContent.status:\n  snapshotHandle: "snap-99xy"\n  restoreSize: 10Gi\n  readyToUse: true\nFinalizers:\n  - snapshot.storage.kubernetes.io/volumesnapshotcontent-bound-protection`,
             tip: 'Kiểm tra bằng `kubectl get volumesnapshotcontent` khi debug snapshot lỗi.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'snap-99xy Ready' }
           },
@@ -1909,7 +1910,7 @@
             short: 'ReadyToUse = true',
             title: 'Đồng bộ VolumeSnapshot sẵn sàng khôi phục',
             method: 'PATCH VolumeSnapshot/status',
-            desc: 'snapshot-controller đồng bộ `readyToUse: true` về VolumeSnapshot. Từ đây bạn có thể tạo PVC mới đặt `spec.dataSource: { kind: VolumeSnapshot, name: my-snap }` để restore!',
+            desc: 'snapshot-controller đồng bộ readyToUse: true về VolumeSnapshot. Sau bước này có thể tạo PVC mới đặt spec.dataSource trỏ tới VolumeSnapshot để khôi phục dữ liệu.',
             payload: `VolumeSnapshot.status:\n  boundVolumeSnapshotContentName: snapcontent-...\n  readyToUse: true\n  restoreSize: 10Gi`,
             tip: 'Clone trực tiếp từ PVC đang chạy hoạt động tương tự: chỉ cần đặt dataSource trỏ tới PVC gốc trong CreateVolume.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'attached=true', pod: 'Running', fs: 'Active', disk: 'Snapshot Ready ✓' }
@@ -1988,9 +1989,9 @@
             short: 'ControllerUnpublish',
             title: 'Gọi gRPC ControllerUnpublishVolume',
             method: 'csi.v1.Controller/ControllerUnpublishVolume',
-            desc: 'external-attacher thấy deletionTimestamp trên VolumeAttachment nên gọi ControllerUnpublishVolume xuống CSI Driver (Controller).',
+            desc: 'external-attacher phát hiện deletionTimestamp trên VolumeAttachment và gọi ControllerUnpublishVolume tới CSI Driver (Controller).',
             payload: `ControllerUnpublishVolumeRequest {\n  volume_id: "vol-01ab",\n  node_id: "i-0a1b2c3d"\n}`,
-            tip: 'Khi detach xong, external-attacher gỡ finalizer và VolumeAttachment bị xóa hoàn toàn.',
+            tip: 'Theo mã nguồn external-attacher (pkg/controller/util.go), finalizer được gỡ TRƯỚC khi đánh dấu attached=false nhằm tránh gọi lặp ControllerUnpublishVolume nếu xảy ra timeout.',
             state: { pvc: 'Bound (10Gi)', pv: 'Bound (vol-01ab)', va: 'Detaching...', pod: 'Deleted', fs: 'Clean', disk: 'Detaching...' }
           },
           {
@@ -2008,9 +2009,9 @@
             short: 'Delete PVC',
             title: 'Xóa PVC → PV chuyển Released',
             method: 'DELETE PersistentVolumeClaim',
-            desc: 'Người dùng xóa PVC. PV Controller thấy không còn claim, chuyển PV sang trạng thái `Released` (có bảo vệ bởi finalizer `pv-protection` nếu Pod còn dùng).',
-            payload: `kubectl delete pvc my-pvc\nPV status: Released\nReclaimPolicy: Delete`,
-            tip: 'Nếu ReclaimPolicy là `Retain`, quy trình DỪNG TẠI ĐÂY và ổ đĩa thật cùng dữ liệu vẫn được giữ an toàn!',
+            desc: 'Khi PVC bị xóa (không còn bị finalizer kubernetes.io/pvc-protection giữ), PV Controller chuyển PV sang Released. Nếu reclaimPolicy là Delete, external-provisioner phát hiện PV Released có annotation pv.kubernetes.io/provisioned-by khớp tên driver.',
+            payload: `kubectl delete pvc my-pvc\nPV.status.phase: Released\nPV.annotations["pv.kubernetes.io/provisioned-by"]: ebs.csi.aws.com`,
+            tip: 'Phân biệt finalizer: pvc-protection chặn xóa PVC khi còn Pod tham chiếu; pv-protection chặn xóa PV khi còn Bound với PVC.',
             state: { pvc: 'Deleted', pv: 'Released', va: 'Deleted', pod: 'Deleted', fs: 'Clean', disk: 'Detached' }
           },
           {
@@ -2801,7 +2802,7 @@
             <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
               <div class="font-bold text-[var(--foreground)]">ReadWriteOncePod (RWOP)</div>
               <div class="text-[var(--muted-foreground)]">Đọc/ghi bởi duy nhất <strong>1 Pod</strong> trong toàn cluster (chỉ hỗ trợ trên CSI volumes).</div>
-              <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">Dùng khi cần khóa độc quyền tuyệt đối cấp Pod.</div>
+              <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">Sử dụng khi yêu cầu khóa độc quyền ở phạm vi một Pod.</div>
             </div>
           </div>
         `
@@ -2856,8 +2857,8 @@
       { name: 'external-resizer', group: 'controller', repo: 'kubernetes-csi/external-resizer', rpcs: 'ControllerExpandVolume', desc: 'Theo dõi PVC tăng kích thước so với PV. Mở rộng disk trên backend, cập nhật PV.spec.capacity và bật FileSystemResizePending nếu cần.' },
       { name: 'external-snapshotter', group: 'controller', repo: 'kubernetes-csi/external-snapshotter', rpcs: 'CreateSnapshot, DeleteSnapshot, ListSnapshots', desc: 'Theo dõi VolumeSnapshotContent do snapshot-controller tạo, gọi gRPC chụp/xóa snapshot và cập nhật readyToUse.' },
       { name: 'external-health-monitor', group: 'controller', repo: 'kubernetes-csi/external-health-monitor', rpcs: 'ControllerGetVolume, ListVolumes (Node stats)', desc: 'Giám sát sức khỏe volume (controller & agent) và cảnh báo PVC bất thường như mất dữ liệu/inaccessible qua Event hoặc condition.' },
-      { name: 'node-driver-registrar', group: 'node', repo: 'kubernetes-csi/node-driver-registrar', rpcs: 'NodeGetInfo, GetPluginInfo', desc: 'Chạy trong Node DaemonSet. Lấy thông tin từ CSI Node Driver rồi đăng ký vào kubelet qua /var/lib/kubelet/plugins_registry/.' },
-      { name: 'livenessprobe', group: 'both', repo: 'kubernetes-csi/livenessprobe', rpcs: 'Identity/Probe()', desc: 'Gọi gRPC Probe() định kỳ tới CSI Driver và mở HTTP /healthz để kubelet tự động restart Pod nếu driver bị treo.' }
+      { name: 'node-driver-registrar', group: 'node', repo: 'kubernetes-csi/node-driver-registrar', rpcs: 'NodeGetInfo, GetPluginInfo (phục vụ reg.sock)', desc: 'Chạy trong Node DaemonSet. Lấy tên driver qua csi.sock và tạo registration socket trong /var/lib/kubelet/plugins_registry/ để kubelet Plugin Watcher kết nối (GetInfo / NotifyRegistrationStatus).' },
+      { name: 'livenessprobe', group: 'both', repo: 'kubernetes-csi/livenessprobe', rpcs: 'Identity/Probe()', desc: 'Gọi gRPC Probe() định kỳ tới CSI Driver và mở endpoint HTTP /healthz để kubelet khởi động lại container khi driver không phản hồi.' }
     ];
 
     const GRPC_SERVICES = [
@@ -2868,7 +2869,7 @@
         methods: [
           ['GetPluginInfo()', 'Trả tên driver (vd ebs.csi.aws.com) và version.'],
           ['GetPluginCapabilities()', 'Khai báo driver hỗ trợ ControllerService, Topology...'],
-          ['Probe()', 'Kiểm tra driver còn sống & sẵn sàng (livenessprobe gọi).']
+          ['Probe()', 'Kiểm tra trạng thái sẵn sàng của driver (livenessprobe sử dụng).']
         ]
       },
       {
@@ -2900,7 +2901,7 @@
     const HOST_PATHS = [
       { path: '/csi/csi.sock', where: 'Controller Pod (emptyDir)', purpose: 'Socket chia sẻ nội bộ giữa các controller sidecar và container CSI Driver (Controller Service).' },
       { path: '/var/lib/kubelet/plugins/<driver>/csi.sock', where: 'Worker Node (hostPath)', purpose: 'Endpoint gRPC mà kubelet gọi xuống CSI Node Driver (NodeStage / NodePublish / NodeExpand).' },
-      { path: '/var/lib/kubelet/plugins_registry/<driver>-reg.sock', where: 'Worker Node (hostPath)', purpose: 'Socket để node-driver-registrar đăng ký plugin với kubelet plugin watcher.' },
+      { path: '/var/lib/kubelet/plugins_registry/<driver>-reg.sock', where: 'Worker Node (hostPath)', purpose: 'Socket đăng ký do node-driver-registrar tạo; kubelet Plugin Watcher kết nối vào đây để gọi GetInfo() và NotifyRegistrationStatus().' },
       { path: '/var/lib/kubelet/plugins/kubernetes.io/csi/<driver>/<hash>/globalmount', where: 'Worker Node (Bidirectional)', purpose: 'staging_target_path — điểm mount toàn cục nơi thiết bị block được format & mount ở NodeStageVolume.' },
       { path: '/var/lib/kubelet/pods/<pod-uid>/volumes/kubernetes.io~csi/<pv>/mount', where: 'Worker Node (Bidirectional)', purpose: 'target_path — điểm bind-mount riêng của từng Pod (ánh xạ vào mountPath trong container).' }
     ];
@@ -3101,7 +3102,7 @@
       document.documentElement.classList.add('dark');
     }
     function syncThemeBtn() {
-      themeToggleBtn.textContent = document.documentElement.classList.contains('dark') ? '☀️ Sáng' : '🌙 Tối';
+      themeToggleBtn.textContent = document.documentElement.classList.contains('dark') ? 'Giao diện: Sáng' : 'Giao diện: Tối';
     }
     syncThemeBtn();
     themeToggleBtn.addEventListener('click', () => {
